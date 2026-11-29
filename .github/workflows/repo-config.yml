@@ -1,0 +1,115 @@
+name: repo-config
+
+on:
+  workflow_dispatch:
+    inputs:
+      plan_only:
+        # why: a boolean-typed dispatch input does not compare reliably against a string, and a mismatch here would
+        # silently turn a plan-only run into an apply.
+        description: Stop after plan and apply nothing
+        type: choice
+        options:
+          - "true"
+          - "false"
+        default: "true"
+      reason:
+        description: Why this run is happening
+        required: true
+        default: reconcile repository configuration
+      allow_label_deletions:
+        description: Comma separated label names permitted to be removed
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  administration: write
+  issues: write
+
+concurrency:
+  group: repo-config
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    env:
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version_file: ../.terraform-version
+
+      - name: Format check
+        run: tofu fmt -check -diff
+
+      - name: Validate
+        run: tofu init -input=false -no-color && tofu validate -no-color
+
+      - name: Restore state
+        uses: actions/download-artifact@v4
+        with:
+          name: terraform-state
+          path: terraform
+        continue-on-error: true
+
+      - name: Plan
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          tofu plan -no-color -detailed-exitcode -out=plan.tfplan > plan.txt 2>&1
+          plan_exit=$?
+          cat plan.txt
+          echo "plan_exit=$plan_exit" >> "$GITHUB_ENV"
+          {
+            echo "## OpenTofu plan"
+            echo ""
+            echo "Requested by ${{ github.actor }}: ${{ inputs.reason }}"
+            echo ""
+            echo '```'
+            cat plan.txt
+            echo '```'
+            echo ""
+            echo "Exit $plan_exit: 0 nothing to do, 2 changes pending, 1 error."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$plan_exit" -eq 1 ]; then
+            echo "::error::tofu plan failed"
+            exit 1
+          fi
+
+      - name: Plan gate
+        env:
+          ALLOW_LABEL_DELETIONS: ${{ inputs.allow_label_deletions }}
+        run: |
+          tofu show -json plan.tfplan > plan.json
+          python3 plan_gate.py plan.json
+
+      - name: Apply
+        if: inputs.plan_only == 'false' && env.plan_exit == '2'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: tofu apply -no-color plan.tfplan
+
+      - name: Record apply result
+        if: inputs.plan_only == 'false'
+        run: |
+          if [ "${plan_exit}" = "0" ]; then
+            echo "Nothing to apply: GitHub already matches the declaration." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Applied. Re-run with plan_only to confirm the plan comes back empty." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Save state
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-state
+          path: terraform/terraform.tfstate
+          if-no-files-found: ignore
+          retention-days: 90
