@@ -56,9 +56,10 @@ with the `Status` of every card carrying them. Reporting instead of deleting kee
 Removing a field, option or view from the declaration does not remove it from the board; the plan reports it as
 undeclared until it is removed by hand. A recreation from the files reads back identically apart from four manual steps
 no API can perform (issue #15, first acceptance criterion as reworded on 2026-12-01): removing GitHub's default `Todo`
-and `In Progress` `Status` options and default `View 1` view, grouping `Team items` by `Status`, enabling "Auto-add to project" in the Workflows page, and
-linking the repository. GitHub links a project only to a repository with the same owner, so under a scratch owner the
-link cannot exist; the reconciler reports it as not settable instead of attempting it.
+and `In Progress` `Status` options and default `View 1` view, grouping `Team items` by `Status`, enabling "Auto-add to
+project" in the Workflows page, and linking the repository. GitHub links a project only to a repository with the same
+owner, so under a scratch owner the link cannot exist; the reconciler reports it as not settable instead of attempting
+it.
 
 `apply` depends on `updateProjectV2Field` honouring option ids. That is the one write that could lose values; the
 scratch-owner run on 2026-12-01 changed an option's description through it and every option id and every card's

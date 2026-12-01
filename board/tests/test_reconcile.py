@@ -360,6 +360,15 @@ def test_a_repository_link_across_owners_is_reported_and_never_attempted(capsys)
     assert "this board belongs to scratch-owner" in output
 
 
+def test_owner_logins_differing_only_in_case_read_as_the_same_owner(capsys):
+    declaration = copy.deepcopy(DECLARATION)
+    declaration["owner"] = OWNER.lower()
+    api = RecordedApi(recorded())
+    result = reconcile.reconcile(declaration, "plan", OWNER.lower(), api)
+    assert result == reconcile.NO_DRIFT
+    assert "no drift" in capsys.readouterr().out
+
+
 def test_project_settings_are_updated_in_place():
     live = recorded()
     project(live)["public"] = False
@@ -439,7 +448,7 @@ def test_a_board_hidden_from_the_token_fails_instead_of_reading_as_drift():
     try:
         run(live, "plan")
     except reconcile.ApiFailure as error:
-        assert "Projects read" in str(error)
+        assert "the token cannot read it" in str(error)
         return
     raise AssertionError("a board the token cannot read must fail the run")
 

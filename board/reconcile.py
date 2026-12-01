@@ -140,7 +140,9 @@ def dig(data, *path):
     for key in path:
         data = data.get(key) if isinstance(data, dict) else None
         if data is None:
-            raise ApiFailure(f"{'.'.join(path)} is missing from the response: the token needs Projects read")
+            raise ApiFailure(
+                f"{'.'.join(path)} is missing from the response: it does not exist or the token cannot read it"
+            )
     return data
 
 
@@ -388,19 +390,23 @@ def view_changes(declaration, live):
     return changes
 
 
+def same_login(login, other):
+    return login.casefold() == other.casefold()
+
+
 def repository_changes(declaration, live):
     owner = live["repository_owner"]
-    linked = {node["name"] for node in live["repositories"]["nodes"] if node["owner"]["login"] == owner}
+    linked = {node["name"] for node in live["repositories"]["nodes"] if same_login(node["owner"]["login"], owner)}
     linked_elsewhere = [
         f"{node['owner']['login']}/{node['name']}"
         for node in live["repositories"]["nodes"]
-        if node["owner"]["login"] != live["repository_owner"]
+        if not same_login(node["owner"]["login"], owner)
     ]
     changes = []
     for repository in declaration["repositories"]:
         if repository in linked:
             continue
-        if live["board_owner"] != owner:
+        if not same_login(live["board_owner"], owner):
             detail = (
                 f"not linked -> link ({NOT_SETTABLE}: GitHub links a project only to a repository of the same "
                 f"owner, and this board belongs to {live['board_owner']})"
@@ -450,13 +456,17 @@ def set_default_status(api, live, policy, item_id):
     api(SET_STATUS, {"input": {"projectId": live["id"], "itemId": item_id, "fieldId": field_id, "value": value}})
 
 
+def owned_by(item, repository, owner):
+    linked = (item.get("content") or {}).get("repository")
+    return bool(linked) and linked["name"] == repository and same_login(linked["owner"]["login"], owner)
+
+
 def item_changes(declaration, live):
     policy = declaration["items"]
     owned = {
         item["content"]["id"]: item
         for item in live["items"]
-        if (item.get("content") or {}).get("repository")
-        == {"name": policy["repository"], "owner": {"login": live["repository_owner"]}}
+        if owned_by(item, policy["repository"], live["repository_owner"])
     }
     status = policy["status_field"]
     default = policy["default_status"]

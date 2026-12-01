@@ -99,9 +99,9 @@ Until they are done, `plan` reports each one as drift and exits `2`.
 ## In the workflow
 
 `repo-config` runs the board plan after the residual plan on every run, with `BOARD_TOKEN` as `GH_TOKEN`, and the board
-apply after the residual apply only with `plan_only` cleared and `board_drift` true. A board plan that fails stops the run before any apply.
-Without `BOARD_TOKEN` the board plan and apply are skipped with a warning and a note in the run summary, so the
-repository half still runs before the secret exists.
+apply after the residual apply only with `plan_only` cleared and `board_drift` true. A board plan that fails stops the
+run before any apply. Without `BOARD_TOKEN` the board plan and apply are skipped with a warning and a note in the run
+summary, so the repository half still runs before the secret exists.
 
 `BOARD_TOKEN` is a secret of the `repo-config` environment, set up by hand: a fine-grained personal access token with
 resource owner `Holon-Agentic-Coder`, organisation permission **Projects: Read and write**, and repository access to
@@ -127,7 +127,7 @@ ambiguous project, paginated items, and failed reads.
 
 ## Verified
 
-| Check                                               | Result                                                                                                                                                                                                                                            |
-| :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `plan` against the live board, 2026-12-01           | `board Holon-Agentic-Coder/local-llm-eval (project 1): no drift`, exit `0`                                                                                                                                                                        |
-| `apply`, `create` and recreation on a scratch owner | Run 2026-12-01 under a throwaway organisation, recorded on #24: 15 issues added with `Backlog`, a second `apply` wrote nothing, an option description update kept every option id and every card's `Status`; the four manual steps above remained |
+| Check                                               | Result                                                                                                                                                                                                                                                                                                                                                                                       |
+| :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan` against the live board, 2026-12-01           | `board Holon-Agentic-Coder/local-llm-eval (project 1): no drift`, exit `0`                                                                                                                                                                                                                                                                                                                   |
+| `apply`, `create` and recreation on a scratch owner | Run 2026-12-01 under a throwaway organisation, recorded on #24: 15 issues added with `Backlog`, a second `apply` wrote nothing, an option description update kept every option id and every card's `Status`; the four manual steps above remained. The successful `apply` ran with `repositories: []`; the cross-owner link skip added afterwards is covered by unit test, not by a live run |
