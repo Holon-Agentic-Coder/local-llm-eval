@@ -3,6 +3,10 @@ import os
 import sys
 
 LABEL_SET_WRITES = {"create", "update"}
+NO_CHANGE = ["no-op"]
+PASSED = 0
+REJECTED = 1
+PASSED_WITH_DRIFT = 2
 
 
 class UnreadablePlan(Exception):
@@ -79,10 +83,18 @@ def denials_for(change, live_labels, allowed):
     return []
 
 
+def drifted(changes):
+    return [
+        f"{change.get('address', change.get('type', ''))}: {', '.join(actions)}"
+        for change in changes
+        if (actions := change.get("change", {}).get("actions", [])) != NO_CHANGE
+    ]
+
+
 def main():
     if len(sys.argv) not in (2, 3):
         print("usage: plan_gate.py PLAN_JSON [LIVE_LABELS]", file=sys.stderr)
-        return 2
+        return REJECTED
     allowed = {
         name.strip()
         for name in os.environ.get("ALLOW_LABEL_DELETIONS", "").split(",")
@@ -93,7 +105,7 @@ def main():
         live_labels = read_live_labels(sys.argv[2] if len(sys.argv) == 3 else None)
     except UnreadablePlan as error:
         print(f"Plan gate cannot read its input: {error}", file=sys.stderr)
-        return 1
+        return REJECTED
 
     denials = [denial for change in changes for denial in denials_for(change, live_labels, allowed)]
 
@@ -106,11 +118,18 @@ def main():
             "or run the destructive change by hand.",
             file=sys.stderr,
         )
-        return 1
+        return REJECTED
 
     print("Plan gate passed: no repository destruction, replacement, rename, ruleset deletion "
           "or undeclared label deletion.")
-    return 0
+    drift = drifted(changes)
+    if not drift:
+        print("No drift: every resource change is a no-op.")
+        return PASSED
+    print("Drift:")
+    for line in drift:
+        print(f"  - {line}")
+    return PASSED_WITH_DRIFT
 
 
 if __name__ == "__main__":

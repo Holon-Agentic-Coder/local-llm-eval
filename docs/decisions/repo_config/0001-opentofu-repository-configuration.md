@@ -23,8 +23,8 @@ repository and writes the difference, keeping no state.
 
 ## Decision
 
-**OpenTofu with HCL.** `terraform/` holds the declaration, `tofu plan -detailed-exitcode` is the check, and `tofu apply`
-is a human command run behind the guards below.
+**OpenTofu with HCL.** `terraform/` holds the declaration, the plan gate's drift check is the check, and `tofu apply` is
+a human command run behind the guards below. State handling is [Decision 0002](0002-throwaway-state.md).
 
 The reversal from the scripted design is not a change of taste. It followed from measuring the provider rather than
 reading about it, and three findings moved the decision:
@@ -66,16 +66,16 @@ is nothing for the authoritative set to remove.
 it disappears with the block; with the block removed and state populated, the plan read
 `# github_repository.this will be destroyed`. Terraform documents `removed { lifecycle { deletion_protection = true } }`
 for this and **OpenTofu 1.13.10 does not implement it**, in either syntax. So `prevent_destroy` stays because it does
-stop a replacement, and the real protection is the plan-time gate.
+stop a replacement. [Decision 0002](0002-throwaway-state.md) keeps state empty, so a deleted block plans no destroy.
 
 **A typo in `name` renames the live repository.** `name` has no `ForceNew`, so a rename plans as `1 to change`.
 
 `terraform/plan_gate.py` is the gate. It reads `tofu show -json` of the saved plan, with the live label list beside it
-because a plan from empty state cannot show a label deletion, and rejects any plan that destroys or replaces
-`github_repository.*`, changes its `name`, deletes the `main` ruleset, or removes a label that the run has not
-explicitly named as prunable, and the workflow refuses to apply when it rejects. It stopped being advisory when apply
-moved into the pipeline: with no human reading every plan before it executes, `0 to destroy` is not a safe signal on
-this provider and nothing else stands between a merged typo and a write.
+because a label set planned without its `import` block has no `before` to show a deletion, and rejects any plan that
+destroys or replaces `github_repository.*`, changes its `name`, deletes the `main` ruleset, or removes a label that the
+run has not explicitly named as prunable, and the workflow refuses to apply when it rejects. It stopped being advisory
+when apply moved into the pipeline: with no human reading every plan before it executes, `0 to destroy` is not a safe
+signal on this provider and nothing else stands between a merged typo and a write.
 
 ## What is not yet covered
 
@@ -90,12 +90,12 @@ this provider and nothing else stands between a merged typo and a write.
 ## Alternatives rejected
 
 **A stateless reconciler over `gh api`.** Rejected after measurement, having been chosen before it. It covers the two
-settings the provider cannot, and its `plan`-exits-non-zero contract is retained by the provider natively. What decided
-against it: 350 lines of hand-written comparison code maintained forever, no adoption story for objects that already
-exist, drift invisible on any property its author did not think to query — which is exactly how the merge-method
-settings were missed for the whole life of that design — and no plan graph, so nothing catches a destructive write
-before it happens. Kept in reserve: if the provider is ever abandoned, the migration back is a script with the same
-declaration behind it, not a redesign.
+settings the provider cannot, and its `plan`-exits-non-zero contract is retained by the plan gate's drift exit code.
+What decided against it: 350 lines of hand-written comparison code maintained forever, no adoption story for objects
+that already exist, drift invisible on any property its author did not think to query — which is exactly how the
+merge-method settings were missed for the whole life of that design — and no plan graph, so nothing catches a
+destructive write before it happens. Kept in reserve: if the provider is ever abandoned, the migration back is a script
+with the same declaration behind it, not a redesign.
 
 **Terraform rather than OpenTofu.** Stronger on one axis, because `deletion_protection` exists there and not here, and
 the plan-time gate is its mitigation instead. Rejected on licence: BUSL-1.1 since 1.6 against a repository whose new
@@ -107,11 +107,7 @@ is most of a ruleset body. HCL does not have this problem because it was built f
 
 ## Consequences
 
-State exists, and its store is stated rather than assumed: **local state on a workstation, and the run's artifact
-`terraform-state` in the workflow, promoted to a locked remote backend only when a second repository arrives.**
-Artifacts expire, which is survivable here and only here: adoption is proven, so losing state costs one `tofu import`
-rather than an archaeology project. Nothing credential-shaped may live in state, and none does: it holds repository
-metadata, label names, and ruleset ids.
+No state is kept between runs: [Decision 0002](0002-throwaway-state.md) records how every run adopts by import.
 
 A reviewer reading `tofu plan` output is not reading the whole truth on one resource, `github_issue_labels`, which is
 why the label set is fully populated and the gate is what stands between a one-word edit and a deleted repository.
@@ -133,6 +129,7 @@ The default workflow token cannot be granted administration, so the provider rea
 | :--------- | :------------------------------------------------------------------------------------------------------------------------ | :--------- |
 | 2026-11-30 | OpenTofu declares repository configuration; the pipeline runs `plan` only and a human runs `apply`                        | Thomas Han |
 | 2026-11-30 | A manually dispatched run performs `plan`, the gate, and `apply`; the gate becomes the enforcement that decision replaces | Thomas Han |
+| 2026-12-01 | State handling superseded by decision 0002                                                                                | Thomas Han |
 
 ## Triggers to revisit
 

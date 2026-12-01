@@ -6,6 +6,9 @@ from pathlib import Path
 GATE = Path(__file__).resolve().parent.parent / "plan_gate.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LIVE_LABELS = FIXTURES / "live_labels.txt"
+PASSED = 0
+REJECTED = 1
+PASSED_WITH_DRIFT = 2
 
 
 def run_gate(*arguments, allow=""):
@@ -19,41 +22,58 @@ def run_gate(*arguments, allow=""):
     )
 
 
-def test_benign_plan_passes():
+def test_import_only_plan_reports_no_drift():
+    result = run_gate(FIXTURES / "plan_no_drift.json", LIVE_LABELS)
+    assert result.returncode == PASSED, result.stderr
+    assert "No drift" in result.stdout
+
+
+def test_drifted_plan_passes_and_names_each_change():
     result = run_gate(FIXTURES / "plan_benign.json", LIVE_LABELS)
-    assert result.returncode == 0, result.stderr
+    assert result.returncode == PASSED_WITH_DRIFT, result.stderr
+    assert "github_repository.this: update" in result.stdout
+    assert "github_repository_ruleset.main: create" in result.stdout
+    assert "github_issue_labels.this" not in result.stdout
 
 
 def test_rename_is_rejected():
     result = run_gate(FIXTURES / "plan_rename.json", LIVE_LABELS)
-    assert result.returncode == 1
+    assert result.returncode == REJECTED
     assert "renaming local-llm-eval to local-llm-renamed" in result.stderr
 
 
-def test_removed_label_is_rejected_against_the_live_list():
+def test_removed_label_is_rejected():
     result = run_gate(FIXTURES / "plan_label_removed.json", LIVE_LABELS)
-    assert result.returncode == 1
+    assert result.returncode == REJECTED
     assert "undeclared labels would be deleted: wontfix" in result.stderr
 
 
 def test_named_label_deletion_is_allowed():
     result = run_gate(FIXTURES / "plan_label_removed.json", LIVE_LABELS, allow="wontfix")
-    assert result.returncode == 0, result.stderr
+    assert result.returncode == PASSED_WITH_DRIFT, result.stderr
 
 
-def test_label_set_write_without_live_list_is_rejected():
-    result = run_gate(FIXTURES / "plan_benign.json")
-    assert result.returncode == 1
+def test_unimported_label_set_without_live_list_is_rejected():
+    result = run_gate(FIXTURES / "plan_labels_unimported.json")
+    assert result.returncode == REJECTED
     assert "needs the live label list" in result.stderr
+
+
+def test_unimported_label_set_is_checked_against_the_live_list(tmp_path):
+    live_labels = tmp_path / "live_labels.txt"
+    live_labels.write_text(LIVE_LABELS.read_text() + "stray\n")
+    result = run_gate(FIXTURES / "plan_labels_unimported.json", live_labels)
+    assert result.returncode == REJECTED
+    assert "undeclared labels would be deleted: stray" in result.stderr
 
 
 def test_unparseable_plan_is_rejected(tmp_path):
     plan = tmp_path / "plan.json"
     plan.write_text("not json")
-    assert run_gate(plan, LIVE_LABELS).returncode == 1
+    assert run_gate(plan, LIVE_LABELS).returncode == REJECTED
 
 
 def test_plan_without_resource_changes_is_rejected(tmp_path):
     plan = tmp_path / "plan.json"
     plan.write_text('{"format_version": "1.2"}')
-    assert run_gate(plan, LIVE_LABELS).returncode == 1
+    assert run_gate(plan, LIVE_LABELS).returncode == REJECTED

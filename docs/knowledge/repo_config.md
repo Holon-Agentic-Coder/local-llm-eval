@@ -2,7 +2,8 @@
 
 Repository settings, topics, labels, the `main` ruleset and security analysis are declared in `terraform/` and
 reconciled by OpenTofu. The decision behind it, the people who made it, and the options rejected are in
-[Decision 0001](../decisions/repo_config/0001-opentofu-repository-configuration.md).
+[Decision 0001](../decisions/repo_config/0001-opentofu-repository-configuration.md); state handling is in
+[Decision 0002](../decisions/repo_config/0002-throwaway-state.md).
 
 ## Layout
 
@@ -23,12 +24,19 @@ reconciled by OpenTofu. The decision behind it, the people who made it, and the 
 brew install opentofu                 # or verify the release archive against its SHA256SUMS
 tofu -chdir=terraform fmt
 tofu -chdir=terraform validate
-tofu -chdir=terraform plan -out=plan.tfplan  # exit 0 nothing to do, exit 2 changes pending, exit 1 error
+rm -f terraform/terraform.tfstate terraform/terraform.tfstate.backup
+export TF_VAR_main_ruleset_id="$(gh api repos/Holon-Agentic-Coder/local-llm-eval/rulesets \
+  --jq '[.[] | select(.source_type == "Repository" and .name == "main") | .id] | join(",")')"
+tofu -chdir=terraform plan -out=plan.tfplan
+tofu -chdir=terraform show -json plan.tfplan > terraform/plan.json
+gh api --paginate repos/Holon-Agentic-Coder/local-llm-eval/labels --jq '.[].name' > terraform/live_labels.txt
+python3 terraform/plan_gate.py terraform/plan.json terraform/live_labels.txt  # 0 no drift, 2 drift, 1 rejected
 tofu -chdir=terraform apply plan.tfplan
 ```
 
-`plan` exits `2` when GitHub differs from the declaration, which is the whole drift check: no parsing, no backend, no
-credentials beyond read access.
+Every plan starts from empty state and adopts by import, so its summary always lists imports and its exit code is not a
+drift signal; the gate's exit code is. Why, and what that costs, is in
+[Decision 0002](../decisions/repo_config/0002-throwaway-state.md).
 
 Applying is dispatched by hand from the **Actions** tab, run `repo-config`. It plans, runs the gate, and then applies in
 the same run, which is a maintainer decision recorded in Decision 0001. `plan_only` defaults to `true`, so a run started
@@ -50,10 +58,8 @@ secret fails before planning.
 
 ## Adoption
 
-`terraform/repo.tf` carries an `import` block for the live repository, so the existing repository is adopted rather than
-recreated. Adoption needs no prior state: a plan with no state file present reports
-`Plan: 1 to import, 4 to add, 1 to change, 0 to destroy`. Losing state costs one re-import, which is why local state is
-acceptable for now.
+Every managed object carries an `import` block, so existing objects are adopted rather than recreated; the import ids
+and the `main` ruleset lookup are listed in [Decision 0002](../decisions/repo_config/0002-throwaway-state.md).
 
 ## Guards, and the hazards they answer
 
@@ -61,27 +67,30 @@ These are not style rules. Each one exists because the naive version of this con
 
 **Declare every live label.** `github_issue_labels` is authoritative: it deletes live labels absent from the
 declaration, and it does so inside one resource's update function without the plan saying `1 to destroy`. All fourteen
-live labels are declared with their live colour and description, so the deletion set is empty. With no state, the label
-set plans as a create whose `before` is empty, so the plan cannot show a deletion; the gate compares the declaration
-against the live label list instead. Adding a label to GitHub through the web UI without adding it here is how a label
-gets detached from the issues carrying it.
+live labels are declared with their live colour and description, so the deletion set is empty. The label set is
+imported, so a label missing from the declaration shows in its `before`; the gate also compares the declaration against
+the live label list, which still catches it if the label set is ever planned as a create without its import. Adding a
+label to GitHub through the web UI without adding it here is how a label gets detached from the issues carrying it.
 
 **Do not delete or rename `github_repository.this`.** `prevent_destroy = true` stops a replacement, and an edit to
 `name` plans as an in-place change rather than an error. It does not stop a deletion: with the block removed and state
 populated, the plan reads `github_repository.this will be destroyed`, because that lifecycle flag lives inside the block
 it deletes. Terraform's `removed { lifecycle { deletion_protection = true } }` guard for exactly this case is not
-implemented in OpenTofu 1.13.10.
+implemented in OpenTofu 1.13.10. No run carries state, so today a removed block plans no destroy and the repository
+silently stops being managed.
 
 **The plan gate is what makes automated apply survivable.** `terraform/plan_gate.py` reads the `tofu show -json`
 document of the saved plan and a file of live label names, one per line, which the workflow fetches with a read-only
 `gh api --paginate repos/{owner}/{repo}/labels`. It refuses the run when the plan would destroy or replace
 `github_repository.*`, change its `name`, delete a ruleset, or drop a live or prior label that the dispatch did not name
 in `allow_label_deletions`. It fails closed: an unreadable plan, a document with no `resource_changes`, or a label-set
-write with no live label list is a rejection. The workflow runs it between plan and apply, so a rejected plan never
-reaches GitHub.
+write with no live label list is a rejection. A passing plan exits `0` when every resource change is a `no-op` and `2`
+when anything else is planned, listing each drifted address. The workflow runs it between plan and apply, applies only
+on `2`, and a rejected plan never reaches GitHub.
 
-`terraform/tests/` checks the gate against real `tofu show -json` output captured from scratch plans of this
-configuration (benign, a rename, a removed `wontfix` label) and the live label list read at the same time:
+`terraform/tests/` checks the gate against real `tofu show -json` output captured from empty-state plans of this
+configuration (the declaration, a copy declaring the live values so every import is a `no-op`, a rename, a removed
+`wontfix` label, the label set without its import) and the live label list read at the same time:
 
 ```bash
 uvx pytest -q terraform/tests -p no:cacheprovider
@@ -116,6 +125,4 @@ that looks for a boolean finds none and leaves `main` deletable while reading as
 
 ## State
 
-State is local for now, promoted to a shared store when a second machine needs it and to a locked remote backend only
-when a second repository arrives. Nothing credential-shaped may live in state; today it holds repository metadata, label
-names and ruleset ids.
+None is kept between runs; see [Decision 0002](../decisions/repo_config/0002-throwaway-state.md).

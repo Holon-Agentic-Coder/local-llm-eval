@@ -1,3 +1,19 @@
+variable "main_ruleset_id" {
+  type    = string
+  default = ""
+
+  validation {
+    condition     = can(regex("^[0-9]*$", var.main_ruleset_id))
+    error_message = "main_ruleset_id is the numeric id of the live main ruleset, or empty before it exists."
+  }
+}
+
+import {
+  for_each = var.main_ruleset_id == "" ? toset([]) : toset([var.main_ruleset_id])
+  id       = "local-llm-eval:${each.value}"
+  to       = github_repository_ruleset.main
+}
+
 resource "github_repository_ruleset" "main" {
   name        = "main"
   repository  = github_repository.this.name

@@ -17,6 +17,11 @@ locals {
   ]
 }
 
+import {
+  id = "local-llm-eval"
+  to = github_issue_labels.this
+}
+
 # why: authoritative, so any live label left out of locals.labels is deleted at apply. All fourteen live labels are
 # declared with their live colour and description to keep that deletion empty.
 resource "github_issue_labels" "this" {

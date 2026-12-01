@@ -50,12 +50,13 @@ jobs:
       - name: Validate
         run: tofu init -input=false -lockfile=readonly -no-color && tofu validate -no-color
 
-      - name: Restore state
-        uses: actions/download-artifact@v4
-        with:
-          name: terraform-state
-          path: terraform
-        continue-on-error: true
+      - name: Look up the main ruleset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ruleset_id=$(gh api "repos/$GITHUB_REPOSITORY/rulesets" \
+            --jq '[.[] | select(.source_type == "Repository" and .name == "main") | .id] | join(",")')
+          echo "TF_VAR_main_ruleset_id=$ruleset_id" >> "$GITHUB_ENV"
 
       - name: Plan
         env:
@@ -67,10 +68,10 @@ jobs:
             exit 1
           fi
           set +e
-          tofu plan -no-color -detailed-exitcode -out=plan.tfplan > plan.txt 2>&1
+          tofu plan -no-color -out=plan.tfplan > plan.txt 2>&1
           plan_exit=$?
+          set -e
           cat plan.txt
-          echo "plan_exit=$plan_exit" >> "$GITHUB_ENV"
           {
             echo "## OpenTofu plan"
             echo ""
@@ -79,10 +80,8 @@ jobs:
             echo '```'
             cat plan.txt
             echo '```'
-            echo ""
-            echo "Exit $plan_exit: 0 nothing to do, 2 changes pending, 1 error."
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$plan_exit" -eq 1 ]; then
+          if [ "$plan_exit" -ne 0 ]; then
             echo "::error::tofu plan failed"
             exit 1
           fi
@@ -94,10 +93,26 @@ jobs:
         run: |
           tofu show -json plan.tfplan > plan.json
           gh api --paginate "repos/$GITHUB_REPOSITORY/labels" --jq '.[].name' > live_labels.txt
-          python3 plan_gate.py plan.json live_labels.txt
+          set +e
+          python3 plan_gate.py plan.json live_labels.txt > gate.txt
+          gate_exit=$?
+          set -e
+          cat gate.txt
+          {
+            echo "## Plan gate"
+            echo ""
+            echo '```'
+            cat gate.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$gate_exit" in
+            0) echo "drift=false" >> "$GITHUB_ENV" ;;
+            2) echo "drift=true" >> "$GITHUB_ENV" ;;
+            *) exit 1 ;;
+          esac
 
       - name: Apply
-        if: inputs.plan_only == 'false' && env.plan_exit == '2'
+        if: inputs.plan_only == 'false' && env.drift == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.REPO_CONFIG_TOKEN }}
         run: tofu apply -no-color plan.tfplan
@@ -105,17 +120,8 @@ jobs:
       - name: Record apply result
         if: inputs.plan_only == 'false'
         run: |
-          if [ "${plan_exit}" = "0" ]; then
+          if [ "${drift}" = "false" ]; then
             echo "Nothing to apply: GitHub already matches the declaration." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "Applied. Re-run with plan_only to confirm the plan comes back empty." >> "$GITHUB_STEP_SUMMARY"
+            echo "Applied. Re-run with plan_only to confirm the plan gate reports no drift." >> "$GITHUB_STEP_SUMMARY"
           fi
-
-      - name: Save state
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: terraform-state
-          path: terraform/terraform.tfstate
-          if-no-files-found: ignore
-          retention-days: 90

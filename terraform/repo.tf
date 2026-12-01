@@ -46,15 +46,25 @@ resource "github_repository" "this" {
     }
   }
 
-  # why: blocks a replacement; it cannot block removal of this block, which plan_gate.py covers.
+  # why: blocks a replacement. Removing this block plans no destroy at all, because every run starts from empty state.
   lifecycle {
     prevent_destroy = true
   }
 }
 
+import {
+  id = "local-llm-eval"
+  to = github_repository_vulnerability_alerts.this
+}
+
 resource "github_repository_vulnerability_alerts" "this" {
   repository = github_repository.this.name
   enabled    = true
+}
+
+import {
+  id = "local-llm-eval"
+  to = github_repository_dependabot_security_updates.this
 }
 
 resource "github_repository_dependabot_security_updates" "this" {
