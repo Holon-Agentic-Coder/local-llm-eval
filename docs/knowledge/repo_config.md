@@ -73,7 +73,8 @@ setup, which has no resource or data source, and `security_and_analysis.secret_s
 `github_repository` accepts in its schema but neither sends on apply nor reads back, so declared in HCL it never enables
 and plans an update on every run. Why, and when each moves into HCL, is in
 [project_config decision 0002](../decisions/project_config/0002_throwaway_state.md#what-the-provider-cannot-reconcile).
-The `code_quality` ruleset rule is not the script's: it stays guarded by the plan gate.
+The `code_quality` ruleset rule is not the script's: it stays guarded by the plan gate until
+[integrations/terraform-provider-github#3664](https://github.com/integrations/terraform-provider-github/issues/3664) is resolved.
 
 The declaration is `terraform/code_scanning.json`, the one place it is kept: `state`, `languages`, `query_suite`,
 `threat_model` and `runner_type`, the fields `PATCH /repos/{owner}/{repo}/code-scanning/default-setup` accepts that
