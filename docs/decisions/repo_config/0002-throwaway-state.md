@@ -27,7 +27,8 @@ through an `import` block:
 
 The ruleset id exists only once the ruleset is created, and `integrations/github` 6.13.0 has no ruleset data source. The
 workflow fills `main_ruleset_id` on every run from a read-only, paginated lookup of the repository ruleset named `main`,
-so no id is recorded by hand. With no such ruleset the variable is empty, which leaves the import out and plans a create.
+so no id is recorded by hand. With no such ruleset the variable is empty, which leaves the import out and plans a
+create.
 
 Drift is read from `tofu show -json` of the saved plan, not from the exit code: any `resource_changes` entry whose
 `change.actions` is not `["no-op"]` is drift, and an import that changes nothing is not. `terraform/plan_gate.py`
@@ -39,13 +40,17 @@ Decided by: Thomas Han, maintainer, 2026-12-01.
 
 **The `main` ruleset was created by hand and is adopted by import.** At the maintainer's instruction the full ruleset
 was created by hand as id `28456589`, and `terraform/ruleset.tf` declares it, so its import plans a `no-op`;
-`main_ruleset_id` carries the id. It carries the `commit_message_pattern` rule "no co-authored-by trailers", which
-rejects a commit whose message matches `(?im)^co-authored-by:`. Repository administrators bypass it always, as issue #14
-and the `holon-agentic-coder` ruleset have it: the ruleset was first created with no bypass actors, so that every change
-to `main` went through a pull request, and the maintainer restored the bypass the same day. The live ruleset also
-carries `code_quality` at severity `errors`, which the provider cannot declare. The import ignores it, but a plan that
-updates the ruleset `PUT`s a body without it and removes it, so such a plan is not applied until the rule is re-added
-by hand or the provider can declare it.
+`main_ruleset_id` carries the id. It adds the `commit_message_pattern` rule "no co-authored-by trailers", which
+rejects a commit whose message matches `(?im)^co-authored-by:`. Repository administrators bypass it always, matching
+issue #14 and the `holon-agentic-coder` ruleset; this supersedes the same day's instruction to create it with no bypass
+actors.
+
+**`code_quality` is set out of band, and the gate refuses any ruleset update.** The live ruleset carries
+`code_quality` at severity `errors`, which provider 6.13.0 cannot declare and drops when it reads the ruleset. Removing
+it in GitHub therefore shows no drift, and any planned update of the ruleset sends the whole rule set without it and
+deletes it. `terraform/plan_gate.py` rejects every update or deletion of a ruleset, so until the provider can declare
+`code_quality`, ruleset changes are made through the API and then mirrored in `terraform/ruleset.tf` until its import
+plans a `no-op` again.
 
 **The provider token sits behind the GitHub Environment `repo-config`.** `REPO_CONFIG_TOKEN` is a secret of that
 environment, not of the repository, and the environment names the maintainer as required reviewer. `plan` needs the

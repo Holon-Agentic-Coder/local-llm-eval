@@ -72,10 +72,10 @@ stop a replacement. [Decision 0002](0002-throwaway-state.md) keeps state empty, 
 
 `terraform/plan_gate.py` is the gate. It reads `tofu show -json` of the saved plan, with the live label list beside it
 because a label set planned without its `import` block has no `before` to show a deletion, and rejects any plan that
-destroys or replaces `github_repository.*`, changes its `name`, deletes the `main` ruleset, or removes a label that the
-run has not explicitly named as prunable, and the workflow refuses to apply when it rejects. It stopped being advisory
-when apply moved into the pipeline: with no human reading every plan before it executes, `0 to destroy` is not a safe
-signal on this provider and nothing else stands between a merged typo and a write.
+destroys or replaces `github_repository.*`, changes its `name`, updates or deletes the `main` ruleset, or removes a
+label that the run has not explicitly named as prunable, and the workflow refuses to apply when it rejects. It stopped
+being advisory when apply moved into the pipeline: with no human reading every plan before it executes, `0 to destroy`
+is not a safe signal on this provider and nothing else stands between a merged typo and a write.
 
 ## What is not yet covered
 
@@ -130,7 +130,7 @@ records it.
 | 2026-11-30 | OpenTofu declares repository configuration; the pipeline runs `plan` only and a human runs `apply`                        | Thomas Han |
 | 2026-11-30 | A manually dispatched run performs `plan`, the gate, and `apply`; the gate becomes the enforcement that decision replaces | Thomas Han |
 | 2026-12-01 | State handling superseded by decision 0002                                                                                | Thomas Han |
-| 2026-12-01 | The hand-created `main` ruleset is adopted, and the provider token moves behind the environment `repo-config`; see 0002   | Thomas Han |
+| 2026-12-01 | The hand-created `main` ruleset is adopted, admin bypass kept, updates refused; token behind `repo-config`; see 0002      | Thomas Han |
 
 ## Triggers to revisit
 

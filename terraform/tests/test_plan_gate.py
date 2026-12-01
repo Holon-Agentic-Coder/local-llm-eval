@@ -48,6 +48,12 @@ def test_removed_label_is_rejected():
     assert "undeclared labels would be deleted: wontfix" in result.stderr
 
 
+def test_ruleset_update_is_rejected():
+    result = run_gate(FIXTURES / "plan_ruleset_changed.json", LIVE_LABELS)
+    assert result.returncode == REJECTED
+    assert "github_repository_ruleset.main: the provider cannot declare code_quality" in result.stderr
+
+
 def test_named_label_deletion_is_allowed():
     result = run_gate(FIXTURES / "plan_label_removed.json", LIVE_LABELS, allow="wontfix")
     assert result.returncode == PASSED_WITH_DRIFT, result.stderr

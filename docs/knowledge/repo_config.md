@@ -84,15 +84,19 @@ silently stops being managed.
 **The plan gate is what makes automated apply survivable.** `terraform/plan_gate.py` reads the `tofu show -json`
 document of the saved plan and a file of live label names, one per line, which the workflow fetches with a read-only
 `gh api --paginate repos/{owner}/{repo}/labels`. It refuses the run when the plan would destroy or replace
-`github_repository.*`, change its `name`, delete a ruleset, or drop a live or prior label that the dispatch did not name
-in `allow_label_deletions`. It fails closed: an unreadable plan, a document with no `resource_changes`, or a label-set
-write with no live label list is a rejection. A passing plan exits `0` when every resource change is a `no-op` and `2`
-when anything else is planned, listing each drifted address. The workflow runs it between plan and apply, applies only
-on `2`, and a rejected plan never reaches GitHub.
+`github_repository.*`, change its `name`, update or delete a ruleset, or drop a live or prior label that the dispatch
+did not name in `allow_label_deletions`. A ruleset update is refused because it would delete the live `code_quality`
+rule, so ruleset changes go through the API for now; see
+[Decision 0002](../decisions/repo_config/0002-throwaway-state.md#the-main-ruleset-and-the-provider-token). It fails
+closed: an unreadable plan, a document with no `resource_changes`, or a label-set write with no live label list is a
+rejection. A passing plan exits `0` when every resource change is a `no-op` and `2` when anything else is planned,
+listing each drifted address. The workflow runs it between plan and apply, applies only on `2`, and a rejected plan
+never reaches GitHub.
 
 `terraform/tests/` checks the gate against real `tofu show -json` output captured from empty-state plans of this
 configuration (the declaration, a copy declaring the live values so every import is a `no-op`, a rename, a removed
-`wontfix` label, the label set without its import) and the live label list read at the same time:
+`wontfix` label, the label set without its import, a changed ruleset parameter) and the live label list read at the
+same time:
 
 ```bash
 uvx pytest -q terraform/tests -p no:cacheprovider

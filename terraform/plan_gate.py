@@ -3,6 +3,7 @@ import os
 import sys
 
 LABEL_SET_WRITES = {"create", "update"}
+RULESET_REWRITES = {"update", "delete"}
 NO_CHANGE = ["no-op"]
 PASSED = 0
 REJECTED = 1
@@ -78,6 +79,8 @@ def denials_for(change, live_labels, allowed):
         return repository_denials(address, actions, before, after)
     if kind == "github_repository_ruleset" and "delete" in actions:
         return [f"{address}: deleting a ruleset removes branch protection"]
+    if kind == "github_repository_ruleset" and RULESET_REWRITES & set(actions):
+        return [f"{address}: the provider cannot declare code_quality, so rewriting the ruleset would delete it"]
     if kind == "github_issue_labels":
         return label_set_denials(address, actions, before, after, live_labels, allowed)
     return []
@@ -120,7 +123,7 @@ def main():
         )
         return REJECTED
 
-    print("Plan gate passed: no repository destruction, replacement, rename, ruleset deletion "
+    print("Plan gate passed: no repository destruction, replacement, rename, ruleset update or deletion, "
           "or undeclared label deletion.")
     drift = drifted(changes)
     if not drift:
