@@ -119,9 +119,9 @@ the pipeline has no other trigger, `plan_only` defaults to `true` so an accident
 The cost is real and is accepted: `apply` no longer requires reading a plan in a terminal, so a maintainer who
 dispatches a run without opening the summary has approved a write they did not read.
 
-The default workflow token cannot be granted administration, so the provider reads the repository secret
-`REPO_CONFIG_TOKEN`, a token with Administration and Issues read/write; the requirement is stated in
-[repo_config.md](../../knowledge/repo_config.md#commands).
+The default workflow token cannot be granted administration, so the provider reads `REPO_CONFIG_TOKEN`, a secret of the
+GitHub Environment `repo-config`; [Decision 0002](0002-throwaway-state.md#the-main-ruleset-and-the-provider-token)
+records it.
 
 ## Revisions
 
@@ -130,6 +130,7 @@ The default workflow token cannot be granted administration, so the provider rea
 | 2026-11-30 | OpenTofu declares repository configuration; the pipeline runs `plan` only and a human runs `apply`                        | Thomas Han |
 | 2026-11-30 | A manually dispatched run performs `plan`, the gate, and `apply`; the gate becomes the enforcement that decision replaces | Thomas Han |
 | 2026-12-01 | State handling superseded by decision 0002                                                                                | Thomas Han |
+| 2026-12-01 | The `main` ruleset has no bypass actors, and the provider token moves behind the environment `repo-config`; decision 0002 | Thomas Han |
 
 ## Triggers to revisit
 

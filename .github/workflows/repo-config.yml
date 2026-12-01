@@ -32,6 +32,7 @@ concurrency:
 jobs:
   reconcile:
     runs-on: ubuntu-latest
+    environment: repo-config
     defaults:
       run:
         working-directory: terraform
@@ -54,8 +55,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ruleset_id=$(gh api "repos/$GITHUB_REPOSITORY/rulesets" \
-            --jq '[.[] | select(.source_type == "Repository" and .name == "main") | .id] | join(",")')
+          set -o pipefail
+          ruleset_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/rulesets" \
+            --jq '.[] | select(.source_type == "Repository" and .name == "main") | .id' | paste -sd, -)
           echo "TF_VAR_main_ruleset_id=$ruleset_id" >> "$GITHUB_ENV"
 
       - name: Plan
@@ -64,7 +66,7 @@ jobs:
           REASON: ${{ inputs.reason }}
         run: |
           if [ -z "$GITHUB_TOKEN" ]; then
-            echo "::error::secret REPO_CONFIG_TOKEN is not set"
+            echo "::error::secret REPO_CONFIG_TOKEN is not set in environment repo-config"
             exit 1
           fi
           set +e

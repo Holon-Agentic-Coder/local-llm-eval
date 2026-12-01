@@ -25,8 +25,8 @@ brew install opentofu                 # or verify the release archive against it
 tofu -chdir=terraform fmt
 tofu -chdir=terraform validate
 rm -f terraform/terraform.tfstate terraform/terraform.tfstate.backup
-export TF_VAR_main_ruleset_id="$(gh api repos/Holon-Agentic-Coder/local-llm-eval/rulesets \
-  --jq '[.[] | select(.source_type == "Repository" and .name == "main") | .id] | join(",")')"
+export TF_VAR_main_ruleset_id="$(gh api --paginate repos/Holon-Agentic-Coder/local-llm-eval/rulesets \
+  --jq '.[] | select(.source_type == "Repository" and .name == "main") | .id' | paste -sd, -)"
 tofu -chdir=terraform plan -out=plan.tfplan
 tofu -chdir=terraform show -json plan.tfplan > terraform/plan.json
 gh api --paginate repos/Holon-Agentic-Coder/local-llm-eval/labels --jq '.[].name' > terraform/live_labels.txt
@@ -43,10 +43,12 @@ the same run, which is a maintainer decision recorded in Decision 0001. `plan_on
 by accident reports and changes nothing; clearing it is the act of approval. The plan lands in the run summary, and
 reading it is still the reviewer's job — the gate stops the catastrophic cases, not the merely wrong ones.
 
-The provider token comes from the repository secret `REPO_CONFIG_TOKEN`: a fine-grained personal access token or a
-GitHub App installation token for this repository with **Administration** and **Issues** read/write. The workflow's own
-`GITHUB_TOKEN` cannot be granted administration, so it only reads the live label list for the gate. A run without the
-secret fails before planning.
+The provider token is the secret `REPO_CONFIG_TOKEN` of the GitHub Environment `repo-config`, so every run, plan-only
+included, waits for the maintainer's approval. Setting the environment up is a one-time manual step; it, the token's
+permissions and the reasons are in
+[Decision 0002](../decisions/repo_config/0002-throwaway-state.md#the-main-ruleset-and-the-provider-token). The
+workflow's own `GITHUB_TOKEN` only reads the `main` ruleset id and the live label list. A run without the secret fails
+before planning.
 
 ## Which version is pinned where
 

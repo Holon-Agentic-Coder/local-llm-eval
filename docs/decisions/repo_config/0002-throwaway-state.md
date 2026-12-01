@@ -6,11 +6,11 @@ Decided by: Thomas Han, maintainer. Status: accepted, 2026-12-01. Implements iss
 
 [Decision 0001](0001-opentofu-repository-configuration.md) kept state as the workflow artifact `terraform-state`. The
 restore step called `actions/download-artifact@v4` without `run-id` or `github-token`, so it only saw artifacts from
-the current run and `continue-on-error` hid the miss: every run already planned from empty state. Two hazards depend on
-state being populated. A deleted `github_repository` block plans a repository deletion, because `prevent_destroy` lives
-in the block it deletes and OpenTofu 1.13.10 has no `removed { lifecycle { deletion_protection = true } }`. And with
-`import` blocks present, `tofu plan -detailed-exitcode` exits `2` whenever an import is pending, so it cannot signal
-drift.
+the current run and `continue-on-error` hid the miss: every run already planned from empty state. Populated state
+carries one hazard: a deleted `github_repository` block plans a repository deletion, because `prevent_destroy` lives in
+the block it deletes and OpenTofu 1.13.10 has no `removed { lifecycle { deletion_protection = true } }`. Empty state
+carries one constraint: with `import` blocks present, `tofu plan -detailed-exitcode` exits `2` whenever an import is
+pending, so it cannot signal drift.
 
 ## Decision
 
@@ -25,28 +25,56 @@ through an `import` block:
 | `github_repository_dependabot_security_updates.this` | `local-llm-eval`                                      |
 | `github_repository_ruleset.main`                     | `local-llm-eval:<numeric id>`, from `main_ruleset_id` |
 
-The ruleset id exists only after the first apply creates it, and `integrations/github` 6.13.0 has no ruleset data
-source. The variable `main_ruleset_id` is empty until then, which leaves the import out and plans a create. The workflow
-fills it on every run from a read-only lookup of the repository ruleset named `main`, so no id is recorded by hand.
+The ruleset id exists only once the ruleset is created, and `integrations/github` 6.13.0 has no ruleset data source. The
+workflow fills `main_ruleset_id` on every run from a read-only, paginated lookup of the repository ruleset named `main`,
+so no id is recorded by hand. With no such ruleset the variable is empty, which leaves the import out and plans a create.
 
 Drift is read from `tofu show -json` of the saved plan, not from the exit code: any `resource_changes` entry whose
 `change.actions` is not `["no-op"]` is drift, and an import that changes nothing is not. `terraform/plan_gate.py`
 reports it as exit `2`, and the workflow applies only on that exit with `plan_only` cleared.
 
+## The `main` ruleset and the provider token
+
+Decided by: Thomas Han, maintainer, 2026-12-01.
+
+**The `main` ruleset was created by hand and is adopted by import.** At the maintainer's instruction the full ruleset
+was created by hand as id `28456589`, and `terraform/ruleset.tf` declares it exactly, so its import plans a `no-op`;
+`main_ruleset_id` carries the id. It has **no bypass actors**: nobody, administrators included, pushes to `main`
+directly, and every change lands through a pull request. This overrides issue #14's "administrators bypassing always".
+It carries the `commit_message_pattern` rule "no co-authored-by trailers", which rejects a commit whose message matches
+`(?im)^co-authored-by:`.
+
+**The provider token sits behind the GitHub Environment `repo-config`.** `REPO_CONFIG_TOKEN` is a secret of that
+environment, not of the repository, and the environment names the maintainer as required reviewer. `plan` needs the
+token as much as `apply`: importing reads `security_and_analysis` and the ruleset through it, and the workflow token
+cannot be granted administration. So the one job names the environment, and every run, `plan_only` included, waits for
+the maintainer's approval before its first step. Two jobs would not spare a plan-only run that wait, because the plan
+needs the same secret; they would add a second approval and a plan file handed between jobs. Approval comes before the
+plan is visible, so the order that reads before writing is a `plan_only` run, then a dispatch with `plan_only` cleared.
+
+The environment is a one-time manual step, not managed here: in **Settings → Environments** create `repo-config`, add
+the maintainer under **Required reviewers** with **Prevent self-review** off, because the maintainer both dispatches and
+approves, and add the environment secret `REPO_CONFIG_TOKEN`: a fine-grained personal access token or a GitHub App
+installation token for this repository with **Administration** and **Issues** read/write. A dispatch before that step
+creates the environment with no reviewer, and the run fails on the missing secret before planning.
+
 ## Evidence
 
-OpenTofu 1.13.10 and `integrations/github` 6.13.0, against this repository, with only `plan`, `show` and `validate`:
+OpenTofu 1.13.10 and `integrations/github` 6.13.0, against this repository and its live `main` ruleset `28456589`, with
+only `plan`, `show` and `validate`, measured 2026-12-01:
 
-| Check                                                                  | Result                                                                                  |
-| :--------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
-| Empty-state plan of the declaration                                    | `Plan: 4 to import, 1 to add, 2 to change, 0 to destroy`                                |
-| A second empty-state plan                                              | `resource_changes` identical to the first                                               |
-| A copy declaring the live values                                       | `Plan: 4 to import, 0 to add, 0 to change, 0 to destroy`, every action `no-op`          |
-| The same copy with `-detailed-exitcode`                                | exit `2`                                                                                |
-| `main_ruleset_id` set to an id that does not exist                     | import reads `GET .../rulesets/123`, gets `404` and the plan fails; nothing is created  |
-| The repository block and its `import` deleted, references made literal | `Plan: 3 to import, 1 to add, 1 to change, 0 to destroy`: no destroy                    |
-| The label set's `import` block deleted                                 | the label set plans as a create with `before` null; the gate checks the live list       |
-| Importers read in the provider source                                  | labels, alerts and dependabot take the repository name; the ruleset takes `<repo>:<id>` |
+| Check                                                                  | Result                                                                                    |
+| :--------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| Empty-state plan of the declaration                                    | `Plan: 5 to import, 0 to add, 2 to change, 0 to destroy`; the ruleset import is a `no-op` |
+| A second empty-state plan                                              | `resource_changes` identical to the first                                                 |
+| A copy declaring the live values                                       | `Plan: 5 to import, 0 to add, 0 to change, 0 to destroy`, every action `no-op`            |
+| The same copy with `-detailed-exitcode`                                | exit `2`                                                                                  |
+| `main_ruleset_id` empty, as with no `main` ruleset                     | `Plan: 4 to import, 1 to add, 2 to change, 0 to destroy`: the ruleset plans a create      |
+| `main_ruleset_id` set to an id that does not exist                     | import reads `GET .../rulesets/123`, gets `404` and the plan fails; nothing is created    |
+| `main_ruleset_id` set to `1,2`, as with two rulesets named `main`      | the variable validation fails the plan                                                    |
+| The repository block and its `import` deleted, references made literal | `Plan: 4 to import, 0 to add, 1 to change, 0 to destroy`: no destroy                      |
+| The label set's `import` block deleted                                 | the label set plans as a create with `before` null; the gate checks the live list         |
+| Importers read in the provider source                                  | labels, alerts and dependabot take the repository name; the ruleset takes `<repo>:<id>`   |
 
 ## Alternatives rejected
 
@@ -56,8 +84,8 @@ the deleted-block hazard that nothing in OpenTofu 1.13.10 can stop.
 **State as a workflow artifact, with the restore fixed.** Restoring across runs needs `run-id`, `actions: read` and a
 lookup of the last run; artifacts expire and are not locked; and it carries the same deleted-block hazard.
 
-**The ruleset id recorded by hand in a repository variable.** A forgotten recording plans a second create after the
-first apply. The lookup removes the step.
+**The ruleset id recorded by hand in a repository variable.** A forgotten recording plans a second create whenever the
+ruleset is created again. The lookup removes the step.
 
 ## Consequences
 
