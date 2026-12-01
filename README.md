@@ -15,4 +15,6 @@ worth: time to first token on a hit against a miss, cache hit rate, and effectiv
 
 ## Tracking
 
-Work is tracked as GitHub issues in this repository, with cards on the [Projects board](https://github.com/orgs/Holon-Agentic-Coder/projects/1); how cards move is in [.agents/workflows.md](.agents/workflows.md).
+Work is tracked as GitHub issues in this repository, with cards on the
+[Projects board](https://github.com/orgs/Holon-Agentic-Coder/projects/1); how cards move is in
+[.agents/workflows.md](.agents/workflows.md).
