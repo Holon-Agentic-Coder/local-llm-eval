@@ -171,8 +171,14 @@ jobs:
           GH_TOKEN: ${{ secrets.BOARD_TOKEN }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::secret BOARD_TOKEN is not set in environment repo-config"
-            exit 1
+            echo "::warning::secret BOARD_TOKEN is not set in environment repo-config: board plan and apply skipped"
+            {
+              echo "## Board plan"
+              echo ""
+              echo "Skipped: secret BOARD_TOKEN is not set in environment repo-config."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "board_drift=skipped" >> "$GITHUB_ENV"
+            exit 0
           fi
           set +e
           python3 reconcile.py plan > board.txt 2>&1
@@ -214,7 +220,7 @@ jobs:
       - name: Record apply result
         if: inputs.plan_only == 'false'
         run: |
-          if [ "${drift}" = "false" ] && [ "${residual_drift}" = "false" ] && [ "${board_drift}" = "false" ]; then
+          if [ "${drift}" = "false" ] && [ "${residual_drift}" = "false" ] && [ "${board_drift}" != "true" ]; then
             echo "Nothing to apply: GitHub already matches the declaration." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Applied. Re-run with plan_only to confirm the plan gate, the residual plan and the board plan report no drift." >> "$GITHUB_STEP_SUMMARY"
