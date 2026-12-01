@@ -52,12 +52,12 @@ record yet.
   `## Decision` and `## Alternatives rejected`; `## Revisions` goes just before `## Triggers to revisit`.
 - **Attribution.** A maintainer's ruling names the maintainer and the date. A choice made while implementing says so in
   so many words, and is never credited to the maintainer.
-- **Changing a decision.** Never rewrite the substance of an accepted record; renames, link and path fixes, and
-  `## Revisions` rows are the only edits it takes. Add a new record whose header ends with `Amends decision NNNN.` when
-  it changes part of the old one, or `Supersedes decision NNNN.` when it replaces all of it. Then add a row naming the
-  new record to the old record's `## Revisions` table (`| Date | Decision | Decided by |`; when creating it, its first
-  row is the record's own decision), as project_config decision 0001 does for 0002. An amended record stays
-  `accepted`; a superseded one's status becomes `superseded by NNNN`.
+- **Changing a decision.** Never rewrite the substance of an accepted record; renames, link and path changes,
+  `## Revisions` rows and the status change below are the only edits it takes. Add a new record whose header ends with
+  `Amends decision NNNN.` when it changes part of the old one, or `Supersedes decision NNNN.` when it replaces all of
+  it. Then add a row naming the new record to the old record's `## Revisions` table (`| Date | Decision | Decided by |`;
+  when creating it, its first row is the record's own decision), as project_config decision 0001 does for 0002. An
+  amended record stays `accepted`; a superseded one's status becomes `Status: superseded by NNNN, <YYYY-MM-DD>.`
 - **Where the rule lives.** A rule people follow day to day goes in this file or in `docs/knowledge/`. The decision
   record keeps the reasons and the rejected alternatives, and the two link to each other.
 
