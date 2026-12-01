@@ -505,7 +505,10 @@ def reconcile(declaration, mode, owner, api=gh_graphql):
     title = declaration["project"]["title"]
     owner_id, number = locate(api, owner, title)
     if number is None and mode != "create":
-        print(f"board {owner}/{title}: missing -> create; only the create mode makes a project, apply never does")
+        print(
+            f"board {owner}/{title}: missing -> create, or the token cannot list {owner}'s projects; "
+            "only the create mode makes a project, apply never does"
+        )
         return DRIFT if mode == "plan" else FAILED
     if number is None:
         created = api(CREATE_PROJECT, {"input": {"ownerId": owner_id, "title": title}})

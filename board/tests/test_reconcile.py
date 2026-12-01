@@ -392,13 +392,14 @@ def test_project_settings_are_updated_in_place():
     assert api.named("UpdateProject") == [{"input": {"projectId": project(live)["id"], "public": True}}]
 
 
-def test_a_missing_project_is_drift_in_plan_and_refused_by_apply():
+def test_a_missing_project_is_drift_in_plan_and_refused_by_apply(capsys):
     live = recorded()
     live["Owner"]["organization"]["projectsV2"]["nodes"] = []
     planned, plan_api = run(live, "plan")
     applied, apply_api = run(live, "apply")
     assert (planned, applied) == (reconcile.DRIFT, reconcile.FAILED)
     assert plan_api.writes() == apply_api.writes() == []
+    assert "missing -> create, or the token cannot list" in capsys.readouterr().out
 
 
 def test_create_mode_creates_a_missing_project_then_reconciles_it():
