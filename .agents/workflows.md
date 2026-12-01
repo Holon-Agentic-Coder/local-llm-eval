@@ -30,24 +30,32 @@ Moving a card needs a token with the `project` scope, for example after `gh auth
 
 ## Decision records
 
-Every decision about how this repository works is recorded in `docs/decisions/`, in the same pull request as the
-change it decides. That covers a maintainer's ruling, a design choice with alternatives, and a reversal of an earlier
-record.
+From conventions decision 0001 on, every decision about how this repository works is recorded in `docs/decisions/`,
+in the same pull request as the change it decides. That covers a maintainer's ruling, a design choice with alternatives,
+and a reversal of an earlier record. Rulings made before it, such as the **In progress** rule above, have no record yet.
 
 - **Where.** `docs/decisions/<area>/NNNN_<slug>.md`. Repository and board configuration decisions are in
-  `project_config`; decisions about how we work, such as file naming, are in `conventions`. A new area gets its own snake_case directory only when no existing area fits.
+  `project_config`; decisions about how we work, such as file naming, are in `conventions`. A new area gets its own
+  snake_case directory only when no existing area fits.
 - **Numbering.** Four digits, sequential within the area, never reused. The next record takes the highest number plus
-  one. A merged record keeps its number.
+  one. A merged record keeps its number. Outside its own area, cite a record with its area and a link, for example
+  [project_config decision 0001](../docs/decisions/project_config/0001_opentofu_repository_configuration.md).
 - **Name.** The slug is snake_case and says what was decided, for example `0002_throwaway_state.md`.
-- **Header.** `# Decision NNNN: <the decision as a statement>`, then
-  `Decided by: <name>, <role>. Status: accepted, <YYYY-MM-DD>.` with `Implements issue #N.` when it closes an issue.
+- **Header.** `# Decision NNNN: <the decision as a statement>`, then one line:
+  `Decided by: <name>, <role>[, in <issue or epic>]. Status: accepted, <YYYY-MM-DD>.`, followed by
+  `Implements issue #N.` when it closes an issue and `Amends decision NNNN.` or `Supersedes decision NNNN.` when it
+  changes an earlier record.
 - **Sections.** `## Context`, `## Decision`, `## Alternatives rejected`, `## Consequences` and
-  `## Triggers to revisit`. Add `## Evidence` when measurements drove the choice.
+  `## Triggers to revisit`. Topic sections, and `## Evidence` when measurements drove the choice, go between
+  `## Decision` and `## Alternatives rejected`; `## Revisions` goes just before `## Triggers to revisit`.
 - **Attribution.** A maintainer's ruling names the maintainer and the date. A choice made while implementing says so in
   so many words, and is never credited to the maintainer.
-- **Changing a decision.** Never rewrite an accepted record. Add a new record that states what it supersedes. Then add
-  a `## Revisions` entry to the old one with the date and a link to the new record, and change its status to
-  `superseded by NNNN`. A narrower amendment works the same way: the new record says "amends NNNN".
+- **Changing a decision.** Never rewrite the substance of an accepted record; renames, link and path fixes, and
+  `## Revisions` rows are the only edits it takes. Add a new record whose header ends with `Amends decision NNNN.` when
+  it changes part of the old one, or `Supersedes decision NNNN.` when it replaces all of it. Then add a row naming the
+  new record to the old record's `## Revisions` table (`| Date | Decision | Decided by |`, created if absent), as
+  project_config decision 0001 does for 0002. An amended record stays `accepted`; a superseded one's status becomes
+  `superseded by NNNN`.
 - **Where the rule lives.** A rule people follow day to day goes in this file or in `docs/knowledge/`. The decision
   record keeps the reasons and the rejected alternatives, and the two link to each other.
 

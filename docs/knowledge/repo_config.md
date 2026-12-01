@@ -52,11 +52,12 @@ ruleset without the out-of-band `code_quality` rule. Why, and what that costs, i
 [Decision 0002](../decisions/project_config/0002_throwaway_state.md).
 
 Applying is dispatched by hand from the **Actions** tab, run `repo-config`. It plans, runs the gate, and then applies in
-the same run, which is a maintainer decision recorded in Decision 0001. `plan_only` defaults to `true`, so a run started
-by accident reports and changes nothing; clearing it is the act of approval. The plan lands in the run summary, and
-reading it is still the reviewer's job — the gate stops the catastrophic cases, not the merely wrong ones. A run that
-finds drift still finishes green: the drift shows as `drift: true` or `residual_drift: true` and in the summary, not as a
-failed run. Only a gate rejection or a failed read turns a run red.
+the same run, which is a maintainer decision recorded in
+[project_config decision 0001](../decisions/project_config/0001_opentofu_repository_configuration.md). `plan_only`
+defaults to `true`, so a run started by accident reports and changes nothing; clearing it is the act of approval. The
+plan lands in the run summary, and reading it is still the reviewer's job — the gate stops the catastrophic cases, not
+the merely wrong ones. A run that finds drift still finishes green: the drift shows as `drift: true` or
+`residual_drift: true` and in the summary, not as a failed run. Only a gate rejection or a failed read turns a run red.
 
 The provider token is the secret `REPO_CONFIG_TOKEN` of the GitHub Environment `repo-config`, so every run, plan-only
 included, waits for the maintainer's approval. Setting the environment up is a one-time manual step; it, the token's
