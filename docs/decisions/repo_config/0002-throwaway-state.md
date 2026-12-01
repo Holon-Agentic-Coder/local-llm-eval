@@ -110,6 +110,10 @@ only `plan`, `show` and `validate`, measured 2026-12-01:
 | `GET .../code-scanning/default-setup`, both repositories               | `holon-agentic-coder` matches the declaration; this repository reads `not-configured`                       |
 | `GET /repos/{owner}/{repo}`, both repositories                         | `secret_scanning_non_provider_patterns` reads `disabled`                                                    |
 
+The acceptance tests on issue #14 (2026-12-01) ran this design against the live repository: seven dispatches from empty
+state, covering a clean plan, a manual change detected and restored, two consecutive applies, and an undeclared label
+rejected and then deleted when named.
+
 ## Alternatives rejected
 
 **A locked remote backend.** It needs a bucket, a lock table and a credential for each, and populated state brings back

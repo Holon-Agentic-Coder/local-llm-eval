@@ -54,7 +54,9 @@ ruleset without the out-of-band `code_quality` rule. Why, and what that costs, i
 Applying is dispatched by hand from the **Actions** tab, run `repo-config`. It plans, runs the gate, and then applies in
 the same run, which is a maintainer decision recorded in Decision 0001. `plan_only` defaults to `true`, so a run started
 by accident reports and changes nothing; clearing it is the act of approval. The plan lands in the run summary, and
-reading it is still the reviewer's job — the gate stops the catastrophic cases, not the merely wrong ones.
+reading it is still the reviewer's job — the gate stops the catastrophic cases, not the merely wrong ones. A run that
+finds drift still finishes green: the drift shows as `drift: true` or `residual_drift: true` and in the summary, not as a
+failed run. Only a gate rejection or a failed read turns a run red.
 
 The provider token is the secret `REPO_CONFIG_TOKEN` of the GitHub Environment `repo-config`, so every run, plan-only
 included, waits for the maintainer's approval. Setting the environment up is a one-time manual step; it, the token's
@@ -176,13 +178,24 @@ that looks for a boolean finds none and leaves `main` deletable while reading as
 | Settings, topics, merge methods and commit message templates, default branch, labels, ruleset, secret scanning and push protection, dependabot, vulnerability alerts | Declared here                                                                                                                                                                                                                    |
 | CodeQL default setup                                                                                                                                                 | Declared in `terraform/code_scanning.json`, reconciled by `residual.py`                                                                                                                                                          |
 | `secret_scanning_non_provider_patterns`                                                                                                                              | Declared `disabled` in `terraform/security_and_analysis.json`, reconciled by `residual.py`: GitHub answers `200` to enabling it on this repository and leaves it `disabled` (issue #17), and holon-agentic-coder has it disabled |
-| `secret_scanning_validity_checks`                                                                                                                                    | Not expressible: no such block in the provider schema                                                                                                                                                                            |
+| `secret_scanning_validity_checks`                                                                                                                                    | Not declared: no such block in the provider schema. Live value `disabled`, as in holon-agentic-coder                                                                                                                             |
 | `code_quality` ruleset rule                                                                                                                                          | Not expressible: no such block in the provider schema                                                                                                                                                                            |
 | Grouped security updates                                                                                                                                             | Declared in `.github/dependabot.yml`: one group per ecosystem with `applies-to: security-updates`; the repository toggle has no API                                                                                              |
 | Dependency graph                                                                                                                                                     | Set in **Settings → Advanced Security** by hand: no per-repository API. `PUT .../vulnerability-alerts` returned 204 while `GET .../dependency-graph/sbom` returned 404 until it was switched on there                            |
 | Dependabot malware alerts                                                                                                                                            | Set in **Settings → Advanced Security** by hand: no REST endpoint, `security_and_analysis` key or code security configuration field                                                                                              |
 | The Projects v2 board                                                                                                                                                | Out of scope, see issue #15                                                                                                                                                                                                      |
 | Archive/unarchive                                                                                                                                                    | `archived = false` is declared, so an archived repository plans an update and `apply` unarchives it; `archive_on_destroy` is not used                                                                                            |
+
+## Verified
+
+The declaration was tested against the live repository on 2026-12-01; the runs and their results are on issue #14.
+
+| Check                                     | Result                                                                                         |
+| :---------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| Plan on an unchanged repository           | No drift from OpenTofu or `residual.py`                                                        |
+| A setting changed outside the declaration | The plan names it and the gate reports drift                                                   |
+| `apply` twice                             | The first writes, the second skips both apply steps                                            |
+| A label created by hand                   | The gate rejects the plan unless `allow_label_deletions` names it, and then `apply` deletes it |
 
 ## State
 
