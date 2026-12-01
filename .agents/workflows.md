@@ -15,12 +15,13 @@ Every open issue of this repository has a card on it, and its **Status** column 
 | **In review**   | The change is complete and waiting on review or merge                                                                | Its pull request is open and the author considers it done, including while a review loop runs | The pull request's author                                     |
 | **Done**        | Finished                                                                                                             | The issue is closed, by a merged pull request or by hand                                      | The project's "Item closed" workflow; nobody moves it by hand |
 
-A card moves forward one step at a time, except that **Done** can follow any column when an issue is closed. A card
-moves back when the facts change: **In review** returns to **In progress** when review asks for changes the author has not
+A card can skip columns: a story picked up straight from **Backlog** goes to **In progress**, and **Done** can follow
+any column when an issue is closed. A card moves back when the facts change: **In review** returns to **In progress** when review asks for changes the author has not
 yet made, and **Ready** returns to **Backlog** when a new decision turns up. Epics follow the same columns and stay **In
 progress** while any of their stories is open.
 
 A card left in an earlier column while its story is further along misreports the board, so a move happens as soon as its
-condition is met, not at the end of the day. Decided by Thomas Han, maintainer, 2026-12-01.
+condition is met. The **In progress** rule is a maintainer decision (Thomas Han, 2026-12-01); the other definitions are
+this repository's working convention and change by pull request.
 
 Moving a card needs a token with the `project` scope, for example after `gh auth refresh -s project`.
