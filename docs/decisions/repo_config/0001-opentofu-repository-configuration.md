@@ -130,7 +130,7 @@ records it.
 | 2026-11-30 | OpenTofu declares repository configuration; the pipeline runs `plan` only and a human runs `apply`                        | Thomas Han |
 | 2026-11-30 | A manually dispatched run performs `plan`, the gate, and `apply`; the gate becomes the enforcement that decision replaces | Thomas Han |
 | 2026-12-01 | State handling superseded by decision 0002                                                                                | Thomas Han |
-| 2026-12-01 | The `main` ruleset has no bypass actors, and the provider token moves behind the environment `repo-config`; decision 0002 | Thomas Han |
+| 2026-12-01 | The hand-created `main` ruleset is adopted, and the provider token moves behind the environment `repo-config`; see 0002   | Thomas Han |
 
 ## Triggers to revisit
 

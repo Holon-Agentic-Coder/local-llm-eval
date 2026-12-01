@@ -38,11 +38,14 @@ reports it as exit `2`, and the workflow applies only on that exit with `plan_on
 Decided by: Thomas Han, maintainer, 2026-12-01.
 
 **The `main` ruleset was created by hand and is adopted by import.** At the maintainer's instruction the full ruleset
-was created by hand as id `28456589`, and `terraform/ruleset.tf` declares it exactly, so its import plans a `no-op`;
-`main_ruleset_id` carries the id. It has **no bypass actors**: nobody, administrators included, pushes to `main`
-directly, and every change lands through a pull request. This overrides issue #14's "administrators bypassing always".
-It carries the `commit_message_pattern` rule "no co-authored-by trailers", which rejects a commit whose message matches
-`(?im)^co-authored-by:`.
+was created by hand as id `28456589`, and `terraform/ruleset.tf` declares it, so its import plans a `no-op`;
+`main_ruleset_id` carries the id. It carries the `commit_message_pattern` rule "no co-authored-by trailers", which
+rejects a commit whose message matches `(?im)^co-authored-by:`. Repository administrators bypass it always, as issue #14
+and the `holon-agentic-coder` ruleset have it: the ruleset was first created with no bypass actors, so that every change
+to `main` went through a pull request, and the maintainer restored the bypass the same day. The live ruleset also
+carries `code_quality` at severity `errors`, which the provider cannot declare. The import ignores it, but a plan that
+updates the ruleset `PUT`s a body without it and removes it, so such a plan is not applied until the rule is re-added
+by hand or the provider can declare it.
 
 **The provider token sits behind the GitHub Environment `repo-config`.** `REPO_CONFIG_TOKEN` is a secret of that
 environment, not of the repository, and the environment names the maintainer as required reviewer. `plan` needs the
