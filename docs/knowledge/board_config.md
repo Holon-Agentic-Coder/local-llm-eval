@@ -28,7 +28,7 @@ keeps folding it into HCL, should a provider appear, a move rather than an untan
 | Options of select fields              | `updateProjectV2Field` with the declared options in order, each carrying its live id, then every undeclared live option with its id                                 |
 | Views                                 | Name, layout, filter and visible fields: a missing view is created, the rest updated in place with `updateProjectV2View`                                            |
 | View grouping and sorting             | `group_by`, `vertical_group_by` and `sort_by` are read and compared; no mutation sets them, so a difference is reported, never written                              |
-| Repository link                       | `linkProjectV2ToRepository` when the declared repository is not linked                                                                                              |
+| Repository link                       | `linkProjectV2ToRepository` when the declared repository is not linked; under another owner the link is reported as not settable and never attempted                |
 | Project workflows                     | Each declared workflow's `enabled` state is read and compared; no mutation enables one, so a difference is reported, never written                                  |
 | Items                                 | Every open issue of `items.repository` has an item; a missing one is added with `addProjectV2ItemById`                                                              |
 | Item `Status`                         | Written as `default_status` only when empty; a non-empty `Status` is never touched                                                                                  |
@@ -52,7 +52,7 @@ Fix either in the project's web UI; the next plan confirms it.
 
 ```bash
 python3 board/reconcile.py plan    # 0 no drift, 2 drift, 1 failed; never writes
-python3 board/reconcile.py apply   # adds and updates, then exits 0; refuses (1) when the project is missing
+python3 board/reconcile.py apply   # adds and updates, then exits 0, also with not-settable drift left; 1 when the project is missing
 python3 board/reconcile.py create  # apply, and also creates the project when no project has the declared title
 BOARD_OWNER=scratch-org python3 board/reconcile.py create  # recreate the board under another organisation
 ```
@@ -60,6 +60,13 @@ BOARD_OWNER=scratch-org python3 board/reconcile.py create  # recreate the board 
 The token goes in `GH_TOKEN`. `plan` needs the `read:project` scope (or, fine-grained, organisation **Projects: Read**)
 and repository **Issues: Read**; `apply` and `create` need **Projects: Read and write**. `BOARD_OWNER` must be an
 organisation holding a repository named as `repositories` and `items.repository` declare.
+
+Exit codes are decided this way, and `apply` exits `0` on purpose even when only not-settable drift remains while
+`plan` on the same board exits `2`. `plan` answers "does the board match the files?", `apply` answers "did every
+write the reconciler can make succeed?". A not-settable difference can only be fixed by hand, so failing `apply` on it
+would fail every workflow run until someone clicks in the web UI, and would make a refused write and a pending manual
+step look the same. `apply` instead prints how many not-settable differences remain and that `plan` keeps exiting
+`2` until they are fixed; the follow-up `plan` is the confirmation. `residual.py` uses the same split.
 
 `apply` never creates a project: a project renamed in the web UI would otherwise be duplicated rather than found. Only
 `create` does, and the workflow never runs it.
@@ -69,9 +76,25 @@ anything: no `delete*`, `unlink*`, `clear*` or `archive*` mutation appears in it
 whose type differs is reported as a migration to make by hand, because recreating it would lose every stored value.
 
 Option ids are the only thing standing between an option update and lost `Status` values: `updateProjectV2Field`
-replaces the whole option list, so every live option is sent with its id. A freshly created project carries GitHub's
-default `Status` options and its default view; `create` keeps them and reports them as undeclared, and they are removed
-by hand once.
+replaces the whole option list, so every live option is sent with its id. An option drift line names each option that
+differs and what differs, for example `option "Ready" description "a" -> "b"`, a missing option, or a changed order.
+
+## Recreating the board
+
+`create` recreates the project, its fields and options, its views and their visible field sets, and adds every open
+issue. The recreation reads back identically to the original apart from four manual steps that no API can perform
+(issue #15, first acceptance criterion):
+
+1. Remove GitHub's default `Todo` and `In Progress` `Status` options and the default `View 1` view from the new
+   project. `create` keeps them and reports them as undeclared, because the reconciler never deletes.
+2. Set `Team items` to group by `Status`. View grouping cannot be written through the API.
+3. Enable "Auto-add to project" in the project's Workflows page. A new project does not have it (`enabled null`), and
+   workflows cannot be written.
+4. Link the repository. GitHub only links a project to a repository with the same owner, so under a scratch owner
+   (`BOARD_OWNER` other than `owner`) the link cannot exist: the reconciler reports it as not settable and never
+   attempts it, and the rest of the run, items included, goes on. Under the repository's own owner `create` links it.
+
+Until they are done, `plan` reports each one as drift and exits `2`.
 
 ## In the workflow
 
@@ -104,7 +127,7 @@ ambiguous project, paginated items, and failed reads.
 
 ## Verified
 
-| Check                                               | Result                                                                      |
-| :-------------------------------------------------- | :-------------------------------------------------------------------------- |
-| `plan` against the live board, 2026-12-01           | `board Holon-Agentic-Coder/local-llm-eval (project 1): no drift`, exit `0`  |
-| `apply`, `create` and recreation on a scratch owner | Not yet run: they need a token with Projects write; results go on issue #15 |
+| Check                                               | Result                                                                                                                                                                                                                                            |
+| :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `plan` against the live board, 2026-12-01           | `board Holon-Agentic-Coder/local-llm-eval (project 1): no drift`, exit `0`                                                                                                                                                                        |
+| `apply`, `create` and recreation on a scratch owner | Run 2026-12-01 under a throwaway organisation, recorded on #24: 15 issues added with `Backlog`, a second `apply` wrote nothing, an option description update kept every option id and every card's `Status`; the four manual steps above remained |

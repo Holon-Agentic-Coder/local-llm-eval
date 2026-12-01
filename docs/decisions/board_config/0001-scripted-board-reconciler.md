@@ -21,15 +21,15 @@ of Projects v2. The board is 16 fields, 5 views and 17 items.
 
 The rest is this implementation's choice, not the maintainer's:
 
-| Choice                                                                   | Why                                                                                                                                                     |
-| :----------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `board/` beside `terraform/`                                             | `terraform/` is the OpenTofu root module; the board is not HCL                                                                                          |
-| JSON declaration                                                         | The same format as the residual declarations, readable by Python without a dependency                                                                   |
-| The project found by title, and only `create` makes one                  | The project number is an id GitHub mints; `apply` refusing a missing project stops a web-UI rename from producing a second board                        |
-| Undeclared fields, options, views, links and workflows reported as drift | The declaration stays complete without the reconciler ever deleting                                                                                     |
-| Workflows and grouping verified by reading                               | Both turned out readable on this tenant (`ProjectV2.workflows`, `ProjectV2View.groupByFields`), so they are compared, not merely listed as unverifiable |
-| `BOARD_TOKEN`, not `REPO_CONFIG_TOKEN`                                   | Least privilege: organisation **Projects: Read and write** stays out of the token that holds repository **Administration**                              |
-| `apply` exits `0` with not-settable drift remaining                      | It matches `residual.py`: `apply` reports what it wrote, and the next plan reports what is left                                                         |
+| Choice                                                                   | Why                                                                                                                                                                                                          |
+| :----------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `board/` beside `terraform/`                                             | `terraform/` is the OpenTofu root module; the board is not HCL                                                                                                                                               |
+| JSON declaration                                                         | The same format as the residual declarations, readable by Python without a dependency                                                                                                                        |
+| The project found by title, and only `create` makes one                  | The project number is an id GitHub mints; `apply` refusing a missing project stops a web-UI rename from producing a second board                                                                             |
+| Undeclared fields, options, views, links and workflows reported as drift | The declaration stays complete without the reconciler ever deleting                                                                                                                                          |
+| Workflows and grouping verified by reading                               | Both turned out readable on this tenant (`ProjectV2.workflows`, `ProjectV2View.groupByFields`), so they are compared, not merely listed as unverifiable                                                      |
+| `BOARD_TOKEN`, not `REPO_CONFIG_TOKEN`                                   | Least privilege: organisation **Projects: Read and write** stays out of the token that holds repository **Administration**                                                                                   |
+| `apply` exits `0` with not-settable drift remaining, `plan` exits `2`    | `apply` answers whether every possible write succeeded, `plan` whether the board matches; failing `apply` on hand-only drift would fail every run. It matches `residual.py`, and `apply` prints what is left |
 
 ## The tenant schema, read by introspection
 
@@ -54,11 +54,15 @@ with the `Status` of every card carrying them. Reporting instead of deleting kee
 ## Consequences
 
 Removing a field, option or view from the declaration does not remove it from the board; the plan reports it as
-undeclared until it is removed by hand. A recreation from the files on a fresh project keeps GitHub's default `Status`
-options and default view, reported the same way.
+undeclared until it is removed by hand. A recreation from the files reads back identically apart from four manual steps
+no API can perform (issue #15, first acceptance criterion as reworded on 2026-12-01): removing GitHub's default `Todo`
+and `In Progress` `Status` options and default `View 1` view, grouping `Team items` by `Status`, enabling "Auto-add to project" in the Workflows page, and
+linking the repository. GitHub links a project only to a repository with the same owner, so under a scratch owner the
+link cannot exist; the reconciler reports it as not settable instead of attempting it.
 
-`apply` depends on `updateProjectV2Field` honouring option ids. That is the one write that could lose values, and it is
-untested against GitHub until the scratch-owner acceptance run on issue #15.
+`apply` depends on `updateProjectV2Field` honouring option ids. That is the one write that could lose values; the
+scratch-owner run on 2026-12-01 changed an option's description through it and every option id and every card's
+`Status` stayed unchanged.
 
 ## Triggers to revisit
 

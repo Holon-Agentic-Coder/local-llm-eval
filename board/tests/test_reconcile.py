@@ -223,13 +223,53 @@ def test_a_missing_option_is_added_and_every_live_option_keeps_its_id():
     assert "id" not in sent[3]
 
 
-def test_an_option_colour_change_is_an_update_in_place():
+def test_an_option_colour_change_is_an_update_in_place(capsys):
     live = recorded()
+    declared = field(recorded(), "Size")["options"][0]
     field(live, "Size")["options"][0]["color"] = "GRAY"
     result, api = run(live, "apply")
+    output = capsys.readouterr().out
+    assert f'option "{declared["name"]}" color "GRAY" -> "{declared["color"]}"' in output
+    assert "options [" not in output
     sent = api.named("UpdateField")[0]["input"]
     assert sent["fieldId"] == field(live, "Size")["id"]
     assert sent["singleSelectOptions"][0] == {**field(recorded(), "Size")["options"][0]}
+
+
+def test_an_option_description_change_names_the_option_and_both_descriptions(capsys):
+    live = recorded()
+    ready = next(option for option in field(live, "Status")["options"] if option["name"] == "Ready")
+    declared = ready["description"]
+    ready["description"] = "changed by hand"
+    result, api = run(live, "plan")
+    output = capsys.readouterr().out
+    assert result == reconcile.DRIFT
+    assert f'field Status: option "Ready" description "changed by hand" -> {json.dumps(declared)}, every live' in output
+    assert "order" not in output
+
+
+def test_a_missing_option_and_a_reordering_are_each_named(capsys):
+    live = recorded()
+    options = field(live, "Status")["options"]
+    options.remove(next(option for option in options if option["name"] == "In review"))
+    options.reverse()
+    run(live, "plan")
+    output = capsys.readouterr().out
+    assert 'option "In review" missing -> add' in output
+    assert 'order ["Done", "In progress", "Ready", "Backlog"] -> ["Backlog", "Ready", "In progress", "Done"]' in output
+
+
+def test_apply_exits_no_drift_when_only_unsettable_drift_remains_while_plan_exits_drift(capsys):
+    live = recorded()
+    view(live, "Team items")["groupByFields"]["nodes"] = []
+    planned, _ = run(live, "plan")
+    capsys.readouterr()
+    applied, api = run(live, "apply")
+    output = capsys.readouterr().out
+    assert (planned, applied) == (reconcile.DRIFT, reconcile.NO_DRIFT)
+    assert api.writes() == []
+    assert "applied 0 writes" in output
+    assert "1 not settable: reported, never written remain, so plan exits 2 until fixed by hand" in output
 
 
 def test_undeclared_fields_views_and_options_are_reported_and_kept(capsys):
@@ -304,6 +344,20 @@ def test_a_missing_repository_link_is_linked():
     result, api = run(live, "apply")
     assert result == reconcile.NO_DRIFT
     assert api.named("LinkRepository") == [{"input": {"projectId": project(live)["id"], "repositoryId": "R_recorded"}}]
+
+
+def test_a_repository_link_across_owners_is_reported_and_never_attempted(capsys):
+    live = recorded()
+    project(live)["repositories"]["nodes"] = []
+    live["Issues"]["repository"]["issues"]["nodes"].append(NEW_ISSUE)
+    api = RecordedApi(live)
+    result = reconcile.reconcile(DECLARATION, "create", "scratch-owner", api)
+    output = capsys.readouterr().out
+    assert result == reconcile.NO_DRIFT
+    assert api.named("LinkRepository") == []
+    assert len(api.named("AddItem")) == 1
+    assert f"repository {OWNER}/local-llm-eval: not linked -> link (not settable" in output
+    assert "this board belongs to scratch-owner" in output
 
 
 def test_project_settings_are_updated_in_place():

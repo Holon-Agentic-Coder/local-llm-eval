@@ -205,6 +205,7 @@ def read(api, owner, number, declaration):
         api, ISSUES, {"owner": repository_owner, "repository": items["repository"]}, "repository", "issues"
     )
     project["repository_owner"] = repository_owner
+    project["board_owner"] = owner
     return project
 
 
@@ -238,6 +239,26 @@ def option_input(option, live_option=None):
     return {"id": live_option["id"], **entry} if live_option else entry
 
 
+def option_differences(current, wanted):
+    current_options = {option["name"]: option for option in current}
+    differences = []
+    for option in wanted:
+        live_option = current_options.get(option["name"])
+        if live_option is None:
+            differences.append(f"option {shown(option['name'])} missing -> add")
+            continue
+        differences.extend(
+            f"option {shown(option['name'])} {key} {shown(live_option[key])} -> {shown(option[key])}"
+            for key in ("color", "description")
+            if live_option[key] != option[key]
+        )
+    current_order = [option["name"] for option in current]
+    wanted_order = [option["name"] for option in wanted if option["name"] in current_options]
+    if current_order != wanted_order:
+        differences.append(f"order {shown(current_order)} -> {shown(wanted_order)}")
+    return differences
+
+
 def option_changes(field, live_field):
     live_key, input_key = OPTION_LISTS[field["type"]]
     live_options = by_name(live_field[live_key], f"{field['name']} option")
@@ -249,12 +270,7 @@ def option_changes(field, live_field):
     changes = [Change(f"field {field['name']}", f"option {shown(name)} {NEVER_REMOVED}", None) for name in undeclared]
     if wanted == current:
         return changes
-    missing = [name for name in declared_names if name not in live_options]
-    detail = (
-        f"options {shown([option['name'] for option in current])} -> {shown([option['name'] for option in wanted])}"
-    )
-    if missing:
-        detail += f", adding {shown(missing)}"
+    detail = ", ".join(option_differences(current, wanted))
 
     def write(api):
         api(UPDATE_FIELD, {"input": {"fieldId": live_field["id"], input_key: wanted}})
@@ -384,6 +400,13 @@ def repository_changes(declaration, live):
     for repository in declaration["repositories"]:
         if repository in linked:
             continue
+        if live["board_owner"] != owner:
+            detail = (
+                f"not linked -> link ({NOT_SETTABLE}: GitHub links a project only to a repository of the same "
+                f"owner, and this board belongs to {live['board_owner']})"
+            )
+            changes.append(Change(f"repository {owner}/{repository}", detail, None))
+            continue
 
         def write(api, repository=repository):
             found = dig(api(REPOSITORY, {"owner": live["repository_owner"], "repository": repository}), "repository")
@@ -497,6 +520,8 @@ def reconcile(declaration, mode, owner, api=gh_graphql):
     if mode == "plan":
         return DRIFT
     print(f"{heading}: applied {written} writes")
+    if len(found) > written:
+        print(f"{heading}: {len(found) - written} {NOT_SETTABLE} remain, so plan exits {DRIFT} until fixed by hand")
     return NO_DRIFT
 
 
