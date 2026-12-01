@@ -1,0 +1,29 @@
+# Workflows
+
+How work moves through this repository. These rules apply to everyone working here, people and agents alike.
+
+## The Projects board
+
+Work is tracked on the organisation Projects board
+[local-llm-eval](https://github.com/orgs/Holon-Agentic-Coder/projects/1).
+Every open issue of this repository has a card on it, and its **Status** column says where the work stands.
+
+| Status          | Means                                                                                                                | A card enters it when                                                                         | Moved by                                                                      |
+| :-------------- | :------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| **Backlog**     | Recorded, not yet ready to start: scope, acceptance criteria or a decision is still missing                          | The issue is opened                                                                           | "Auto-add to project" adds the card; "Item added to project" sets **Backlog** |
+| **Ready**       | Can be started now: acceptance criteria written, no open `needs-decision` label, nothing it is blocked on still open | The last missing piece is settled                                                             | Whoever settles it                                                            |
+| **In progress** | Someone is working on it                                                                                             | Work starts: the first commit, branch, investigation or pull request for the story            | Whoever starts the work, at once                                              |
+| **In review**   | The change is complete and waiting on review or merge                                                                | Its pull request is open and the author considers it done, including while a review loop runs | The pull request's author                                                     |
+| **Done**        | Finished                                                                                                             | The issue is closed, by a merged pull request or by hand                                      | The project's "Item closed" workflow; nobody moves it by hand                 |
+
+A card can skip columns: a story picked up straight from **Backlog** goes to **In progress**, and **Done** can follow
+any column when an issue is closed. A card moves back when the facts change: **In review** returns to **In progress**
+only when the author takes the pull request back for rework outside a review loop (while a loop runs, the card stays in
+**In review**, including through its change requests), and **Ready** returns to **Backlog** when a new decision turns
+up. Epics follow the same columns and stay **In progress** while any of their stories is open.
+
+A card left in an earlier column while its story is further along misreports the board, so a move happens as soon as its
+condition is met. The **In progress** rule is a maintainer decision (Thomas Han, 2026-12-01); the other definitions are
+this repository's working convention and change by pull request.
+
+Moving a card needs a token with the `project` scope, for example after `gh auth refresh -s project`.
