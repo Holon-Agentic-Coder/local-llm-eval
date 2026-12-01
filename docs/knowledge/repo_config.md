@@ -21,6 +21,7 @@ the people who made it, and the options rejected are in
 | `terraform/residual.py`                | Reconciles those two declarations through the API: plan reports drift, apply writes it                                |
 | `.terraform-version`                   | The one OpenTofu version this repository is maintained against                                                        |
 | `.github/workflows/repo-config.yml`    | Manually dispatched build: plan, gate, residual plan, apply, residual apply                                           |
+| `.github/dependabot.yml`               | Grouped Dependabot security updates; version updates are off (`open-pull-requests-limit: 0`)                          |
 | `LICENSE`                              | Apache-2.0                                                                                                            |
 
 ## Commands
@@ -66,8 +67,8 @@ before planning.
 
 `terraform/residual.py` reconciles, outside OpenTofu, the two settings provider 6.13.0 cannot: code scanning default
 setup, which has no resource or data source, and `security_and_analysis.secret_scanning_non_provider_patterns`, which
-`github_repository` accepts in its schema but neither sends on apply nor reads back, so declared in HCL it never
-enables and plans an update on every run. Why, and when each moves into HCL, is in
+`github_repository` accepts in its schema but neither sends on apply nor reads back, so declared in HCL it never enables
+and plans an update on every run. Why, and when each moves into HCL, is in
 [Decision 0002](../decisions/repo_config/0002-throwaway-state.md#what-the-provider-cannot-reconcile). The `code_quality`
 ruleset rule is not the script's: it stays guarded by the plan gate.
 
@@ -166,15 +167,18 @@ that looks for a boolean finds none and leaves `main` deletable while reading as
 
 ## Coverage
 
-| Scope                                                                                                                                                                | Status                                                                                                                                |
-| :------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
-| Settings, topics, merge methods and commit message templates, default branch, labels, ruleset, secret scanning and push protection, dependabot, vulnerability alerts | Declared here                                                                                                                         |
-| CodeQL default setup                                                                                                                                                 | Declared in `terraform/code_scanning.json`, reconciled by `residual.py`                                                               |
-| `secret_scanning_non_provider_patterns`                                                                                                                              | Declared in `terraform/security_and_analysis.json`, reconciled by `residual.py`: in the provider schema, but never sent or read       |
-| `secret_scanning_validity_checks`                                                                                                                                    | Not expressible: no such block in the provider schema                                                                                 |
-| `code_quality` ruleset rule                                                                                                                                          | Not expressible: no such block in the provider schema                                                                                 |
-| The Projects v2 board                                                                                                                                                | Out of scope, see issue #15                                                                                                           |
-| Archive/unarchive                                                                                                                                                    | `archived = false` is declared, so an archived repository plans an update and `apply` unarchives it; `archive_on_destroy` is not used |
+| Scope                                                                                                                                                                | Status                                                                                                                                                                           |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings, topics, merge methods and commit message templates, default branch, labels, ruleset, secret scanning and push protection, dependabot, vulnerability alerts | Declared here                                                                                                                                                                    |
+| CodeQL default setup                                                                                                                                                 | Declared in `terraform/code_scanning.json`, reconciled by `residual.py`                                                                                                          |
+| `secret_scanning_non_provider_patterns`                                                                                                                              | Declared in `terraform/security_and_analysis.json`, reconciled by `residual.py`: in the provider schema, but never sent or read                                                  |
+| `secret_scanning_validity_checks`                                                                                                                                    | Not expressible: no such block in the provider schema                                                                                                                            |
+| `code_quality` ruleset rule                                                                                                                                          | Not expressible: no such block in the provider schema                                                                                                                            |
+| Grouped security updates                                                                                                                                             | Declared in `.github/dependabot.yml`: one group per ecosystem with `applies-to: security-updates`; the repository toggle has no API                                              |
+| Dependency graph                                                                                                                                                     | Set in **Settings → Advanced Security** by hand: no per-repository API. `PUT .../vulnerability-alerts` reports alerts on while `GET .../dependency-graph/sbom` still returns 404 |
+| Dependabot malware alerts                                                                                                                                            | Set in **Settings → Advanced Security** by hand: no REST endpoint, `security_and_analysis` key or code security configuration field                                              |
+| The Projects v2 board                                                                                                                                                | Out of scope, see issue #15                                                                                                                                                      |
+| Archive/unarchive                                                                                                                                                    | `archived = false` is declared, so an archived repository plans an update and `apply` unarchives it; `archive_on_destroy` is not used                                            |
 
 ## State
 
