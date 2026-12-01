@@ -5,16 +5,22 @@ How work moves through this repository. These rules apply to everyone working he
 ## The Projects board
 
 Work is tracked on the organisation Projects board [local-llm-eval](https://github.com/orgs/Holon-Agentic-Coder/projects/1).
-Every open issue of this repository has a card on it.
+Every open issue of this repository has a card on it, and its **Status** column says where the work stands.
 
-| Event                  | Card moves to            | Who moves it                                                    |
-| :--------------------- | :----------------------- | :-------------------------------------------------------------- |
-| A new issue is opened  | **Backlog**              | The project's "Auto-add to project" workflow                    |
-| Work on a story starts | **In progress**, at once | Whoever starts the work, by hand or with `gh project item-edit` |
-| The issue is closed    | **Done**                 | The project's "Item closed" workflow; nobody moves it by hand   |
+| Status          | Means                                                                                                                | A card enters it when                                                                         | Moved by                                                      |
+| :-------------- | :------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------ |
+| **Backlog**     | Recorded, not yet ready to start: scope, acceptance criteria or a decision is still missing                          | The issue is opened                                                                           | The project's "Auto-add to project" workflow                  |
+| **Ready**       | Can be started now: acceptance criteria written, no open `needs-decision` label, nothing it is blocked on still open | The last missing piece is settled                                                             | Whoever settles it                                            |
+| **In progress** | Someone is working on it                                                                                             | Work starts: the first commit, branch, investigation or pull request for the story            | Whoever starts the work, at once                              |
+| **In review**   | The change is complete and waiting on review or merge                                                                | Its pull request is open and the author considers it done, including while a review loop runs | The pull request's author                                     |
+| **Done**        | Finished                                                                                                             | The issue is closed, by a merged pull request or by hand                                      | The project's "Item closed" workflow; nobody moves it by hand |
 
-Starting work means the first commit, branch, investigation or pull request for the story, not the moment it merges.
-A card left in **Backlog** or **Ready** while the story is being worked misreports the board, so the move to
-**In progress** comes first. Decided by Thomas Han, maintainer, 2026-12-01.
+A card moves forward one step at a time, except that **Done** can follow any column when an issue is closed. A card
+moves back when the facts change: **In review** returns to **In progress** when review asks for changes the author has not
+yet made, and **Ready** returns to **Backlog** when a new decision turns up. Epics follow the same columns and stay **In
+progress** while any of their stories is open.
+
+A card left in an earlier column while its story is further along misreports the board, so a move happens as soon as its
+condition is met, not at the end of the day. Decided by Thomas Han, maintainer, 2026-12-01.
 
 Moving a card needs a token with the `project` scope, for example after `gh auth refresh -s project`.
