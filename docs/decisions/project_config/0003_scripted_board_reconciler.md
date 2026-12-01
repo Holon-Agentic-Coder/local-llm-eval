@@ -4,7 +4,7 @@ Decided by: Thomas Han, maintainer, in issue #15 and epic #2. Status: accepted, 
 
 ## Context
 
-[Repository configuration](0001-opentofu-repository-configuration.md) is declared in OpenTofu. The board
+[Repository configuration](0001_opentofu_repository_configuration.md) is declared in OpenTofu. The board
 is not covered by it: `ProjectV2` appears 0 times in the source of `integrations/github`, its four `*_project`
 resources are Projects classic, which GitHub retired in May 2024, and no Terraform provider knows the `PVTSSF` field ids
 of Projects v2. The board is 16 fields, 5 views and 17 items.

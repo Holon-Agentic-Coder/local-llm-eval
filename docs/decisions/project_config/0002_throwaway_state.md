@@ -4,7 +4,7 @@ Decided by: Thomas Han, maintainer. Status: accepted, 2026-12-01. Implements iss
 
 ## Context
 
-[Decision 0001](0001-opentofu-repository-configuration.md) kept state as the workflow artifact `terraform-state`. The
+[Decision 0001](0001_opentofu_repository_configuration.md) kept state as the workflow artifact `terraform-state`. The
 restore step called `actions/download-artifact@v4` without `run-id` or `github-token`, so it only saw artifacts from
 the current run and `continue-on-error` hid the miss: every run already planned from empty state. Populated state
 carries one hazard: a deleted `github_repository` block plans a repository deletion, because `prevent_destroy` lives in

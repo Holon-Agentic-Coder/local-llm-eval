@@ -27,3 +27,16 @@ condition is met. The **In progress** rule is a maintainer decision (Thomas Han,
 this repository's working convention and change by pull request.
 
 Moving a card needs a token with the `project` scope, for example after `gh auth refresh -s project`.
+
+## Naming
+
+Each kind of file has one convention. A new name follows the row it belongs to.
+
+| What                                                           | Convention          | Example                                                                                       | Why                                                                                                       |
+| :------------------------------------------------------------- | :------------------ | :-------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| GitHub Actions workflows in `.github/workflows/`               | kebab-case          | `repo-config.yml`                                                                             | Matches `holon-agentic-coder` (`test-unit.yml`, `test-hygiene.yml`), so the two repositories read alike   |
+| Names a tool or GitHub fixes                                   | exactly as required | `README.md`, `LICENSE`, `.terraform-version`, `.terraform.lock.hcl`, `.github/dependabot.yml` | The tool only finds the file under that name                                                              |
+| Everything else: directories, Markdown, Python, JSON and tests | snake_case          | `docs/decisions/project_config/0002_throwaway_state.md`, `terraform/plan_gate.py`             | Python modules cannot contain `-` and pytest collects `test_*.py`, so one style covers every file we name |
+
+Names that live on GitHub rather than in files, such as the `repo-config` environment and labels, are not covered by
+these rules. Decided by Thomas Han, maintainer, 2026-12-01.
