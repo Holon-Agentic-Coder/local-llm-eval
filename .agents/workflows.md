@@ -4,7 +4,8 @@ How work moves through this repository. These rules apply to everyone working he
 
 ## The Projects board
 
-Work is tracked on the organisation Projects board [local-llm-eval](https://github.com/orgs/Holon-Agentic-Coder/projects/1).
+Work is tracked on the organisation Projects board
+[local-llm-eval](https://github.com/orgs/Holon-Agentic-Coder/projects/1).
 Every open issue of this repository has a card on it, and its **Status** column says where the work stands.
 
 | Status          | Means                                                                                                                | A card enters it when                                                                         | Moved by                                                                      |
