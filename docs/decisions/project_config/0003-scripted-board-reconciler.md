@@ -1,10 +1,10 @@
-# Decision 0001: the board is reconciled by a script, not declared in HCL
+# Decision 0003: the board is reconciled by a script, not declared in HCL
 
 Decided by: Thomas Han, maintainer, in issue #15 and epic #2. Status: accepted, 2026-12-01. Implements issue #15.
 
 ## Context
 
-[Repository configuration](../repo_config/0001-opentofu-repository-configuration.md) is declared in OpenTofu. The board
+[Repository configuration](0001-opentofu-repository-configuration.md) is declared in OpenTofu. The board
 is not covered by it: `ProjectV2` appears 0 times in the source of `integrations/github`, its four `*_project`
 resources are Projects classic, which GitHub retired in May 2024, and no Terraform provider knows the `PVTSSF` field ids
 of Projects v2. The board is 16 fields, 5 views and 17 items.
