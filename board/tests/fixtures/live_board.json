@@ -1,0 +1,749 @@
+{
+  "organization": {
+    "projectV2": {
+      "id": "PVT_kwDOD5xIM84BtlI8",
+      "title": "local-llm-eval",
+      "public": true,
+      "shortDescription": null,
+      "readme": null,
+      "closed": false,
+      "fields": {
+        "pageInfo": {
+          "hasNextPage": false
+        },
+        "nodes": [
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9iM",
+            "name": "Title",
+            "dataType": "TITLE"
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9iU",
+            "name": "Assignees",
+            "dataType": "ASSIGNEES"
+          },
+          {
+            "id": "PVTSSF_lADOD5xIM84BtlI8zhrt9ic",
+            "name": "Status",
+            "dataType": "SINGLE_SELECT",
+            "options": [
+              {
+                "id": "f75ad846",
+                "name": "Backlog",
+                "color": "GREEN",
+                "description": "This item hasn't been started"
+              },
+              {
+                "id": "61e4505c",
+                "name": "Ready",
+                "color": "BLUE",
+                "description": "This is ready to be picked up"
+              },
+              {
+                "id": "47fc9ee4",
+                "name": "In progress",
+                "color": "YELLOW",
+                "description": "This is actively being worked on"
+              },
+              {
+                "id": "df73e18b",
+                "name": "In review",
+                "color": "PURPLE",
+                "description": "This item is in review"
+              },
+              {
+                "id": "98236657",
+                "name": "Done",
+                "color": "ORANGE",
+                "description": "This has been completed"
+              }
+            ]
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9io",
+            "name": "Labels",
+            "dataType": "LABELS"
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9i4",
+            "name": "Linked pull requests",
+            "dataType": "LINKED_PULL_REQUESTS"
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9jI",
+            "name": "Milestone",
+            "dataType": "MILESTONE"
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9jU",
+            "name": "Repository",
+            "dataType": "REPOSITORY"
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9jc",
+            "name": "Reviewers",
+            "dataType": "REVIEWERS"
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9jg",
+            "name": "Parent issue",
+            "dataType": "PARENT_ISSUE"
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9jk",
+            "name": "Sub-issues progress",
+            "dataType": "SUB_ISSUES_PROGRESS"
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9jo",
+            "name": "Created",
+            "dataType": "CREATED"
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9js",
+            "name": "Updated",
+            "dataType": "UPDATED"
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9jw",
+            "name": "Closed",
+            "dataType": "CLOSED"
+          },
+          {
+            "id": "PVTSSF_lADOD5xIM84BtlI8zhrt9ns",
+            "name": "Size",
+            "dataType": "SINGLE_SELECT",
+            "options": [
+              {
+                "id": "6c6483d2",
+                "name": "XS",
+                "color": "GREEN",
+                "description": ""
+              },
+              {
+                "id": "f784b110",
+                "name": "S",
+                "color": "PURPLE",
+                "description": ""
+              },
+              {
+                "id": "7515a9f1",
+                "name": "M",
+                "color": "RED",
+                "description": ""
+              },
+              {
+                "id": "817d0097",
+                "name": "L",
+                "color": "YELLOW",
+                "description": ""
+              },
+              {
+                "id": "db339eb2",
+                "name": "XL",
+                "color": "PINK",
+                "description": ""
+              }
+            ]
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhrt9nw",
+            "name": "Estimate",
+            "dataType": "NUMBER"
+          },
+          {
+            "id": "PVTF_lADOD5xIM84BtlI8zhr1YpI",
+            "name": "Priority",
+            "dataType": "TEXT"
+          }
+        ]
+      },
+      "views": {
+        "pageInfo": {
+          "hasNextPage": false
+        },
+        "nodes": [
+          {
+            "id": "PVTV_lADOD5xIM84BtlI8zgMxD3s",
+            "name": "Backlog",
+            "layout": "BOARD_LAYOUT",
+            "filter": "",
+            "configuration": {
+              "visibleFields": {
+                "nodes": [
+                  {
+                    "name": "Title"
+                  },
+                  {
+                    "name": "Assignees"
+                  },
+                  {
+                    "name": "Status"
+                  },
+                  {
+                    "name": "Linked pull requests"
+                  },
+                  {
+                    "name": "Sub-issues progress"
+                  },
+                  {
+                    "name": "Size"
+                  },
+                  {
+                    "name": "Estimate"
+                  },
+                  {
+                    "name": "Labels"
+                  },
+                  {
+                    "name": "Parent issue"
+                  },
+                  {
+                    "name": "Priority"
+                  }
+                ]
+              }
+            },
+            "groupByFields": {
+              "nodes": []
+            },
+            "verticalGroupByFields": {
+              "nodes": [
+                {
+                  "name": "Status"
+                }
+              ]
+            },
+            "sortByFields": {
+              "nodes": []
+            }
+          },
+          {
+            "id": "PVTV_lADOD5xIM84BtlI8zgMxD4o",
+            "name": "Priority board",
+            "layout": "BOARD_LAYOUT",
+            "filter": null,
+            "configuration": {
+              "visibleFields": {
+                "nodes": [
+                  {
+                    "name": "Title"
+                  },
+                  {
+                    "name": "Assignees"
+                  },
+                  {
+                    "name": "Status"
+                  },
+                  {
+                    "name": "Linked pull requests"
+                  },
+                  {
+                    "name": "Sub-issues progress"
+                  },
+                  {
+                    "name": "Size"
+                  },
+                  {
+                    "name": "Estimate"
+                  }
+                ]
+              }
+            },
+            "groupByFields": {
+              "nodes": []
+            },
+            "verticalGroupByFields": {
+              "nodes": [
+                {
+                  "name": "Status"
+                }
+              ]
+            },
+            "sortByFields": {
+              "nodes": []
+            }
+          },
+          {
+            "id": "PVTV_lADOD5xIM84BtlI8zgMxD4s",
+            "name": "Team items",
+            "layout": "TABLE_LAYOUT",
+            "filter": null,
+            "configuration": {
+              "visibleFields": {
+                "nodes": [
+                  {
+                    "name": "Title"
+                  },
+                  {
+                    "name": "Status"
+                  },
+                  {
+                    "name": "Linked pull requests"
+                  },
+                  {
+                    "name": "Sub-issues progress"
+                  },
+                  {
+                    "name": "Size"
+                  },
+                  {
+                    "name": "Estimate"
+                  }
+                ]
+              }
+            },
+            "groupByFields": {
+              "nodes": [
+                {
+                  "name": "Status"
+                }
+              ]
+            },
+            "verticalGroupByFields": {
+              "nodes": []
+            },
+            "sortByFields": {
+              "nodes": []
+            }
+          },
+          {
+            "id": "PVTV_lADOD5xIM84BtlI8zgMxD4w",
+            "name": "Roadmap",
+            "layout": "ROADMAP_LAYOUT",
+            "filter": null,
+            "configuration": {
+              "visibleFields": {
+                "nodes": []
+              }
+            },
+            "groupByFields": {
+              "nodes": []
+            },
+            "verticalGroupByFields": {
+              "nodes": []
+            },
+            "sortByFields": {
+              "nodes": []
+            }
+          },
+          {
+            "id": "PVTV_lADOD5xIM84BtlI8zgMxD40",
+            "name": "My items",
+            "layout": "TABLE_LAYOUT",
+            "filter": "assignee:@me",
+            "configuration": {
+              "visibleFields": {
+                "nodes": [
+                  {
+                    "name": "Title"
+                  },
+                  {
+                    "name": "Linked pull requests"
+                  },
+                  {
+                    "name": "Sub-issues progress"
+                  },
+                  {
+                    "name": "Size"
+                  },
+                  {
+                    "name": "Estimate"
+                  }
+                ]
+              }
+            },
+            "groupByFields": {
+              "nodes": []
+            },
+            "verticalGroupByFields": {
+              "nodes": []
+            },
+            "sortByFields": {
+              "nodes": []
+            }
+          }
+        ]
+      },
+      "repositories": {
+        "nodes": [
+          {
+            "name": "local-llm-eval",
+            "owner": {
+              "login": "Holon-Agentic-Coder"
+            }
+          }
+        ]
+      },
+      "workflows": {
+        "nodes": [
+          {
+            "name": "Auto-add sub-issues to project",
+            "enabled": true
+          },
+          {
+            "name": "Auto-add to project",
+            "enabled": true
+          },
+          {
+            "name": "Auto-close issue",
+            "enabled": true
+          },
+          {
+            "name": "Item added to project",
+            "enabled": true
+          },
+          {
+            "name": "Item closed",
+            "enabled": true
+          },
+          {
+            "name": "Pull request linked to issue",
+            "enabled": true
+          },
+          {
+            "name": "Pull request merged",
+            "enabled": true
+          }
+        ]
+      },
+      "items": [
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMmrpY",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjS9RHQ",
+            "number": 2,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "In progress"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMm3co",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjTNr2g",
+            "number": 3,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMm3dw",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjTNs8g",
+            "number": 4,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMm3fA",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjTNuug",
+            "number": 5,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMm-eY",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjTX47A",
+            "number": 6,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMm-ew",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjTX6lg",
+            "number": 7,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMnEBs",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjTgWBQ",
+            "number": 8,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMnEDw",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjTgZlw",
+            "number": 9,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMnEHs",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjTgdgQ",
+            "number": 10,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMnEK0",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjTghYQ",
+            "number": 11,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMnENE",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjTgk5A",
+            "number": 12,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMnEQI",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjTgn_A",
+            "number": 13,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMo-MY",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjV-pgQ",
+            "number": 14,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Done"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhMo-Oc",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjV-urg",
+            "number": 15,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "In progress"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhM-mSQ",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjsoBRQ",
+            "number": 17,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Done"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhM-reQ",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABjstWtg",
+            "number": 18,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": "PVTI_lADOD5xIM84BtlI8zhNYqFI",
+          "content": {
+            "id": "I_kwDOV_F8Is8AAAABkHkZyw",
+            "number": 22,
+            "repository": {
+              "name": "local-llm-eval",
+              "owner": {
+                "login": "Holon-Agentic-Coder"
+              }
+            }
+          },
+          "status": {
+            "name": "Backlog"
+          }
+        }
+      ],
+      "issues": [
+        {
+          "id": "I_kwDOV_F8Is8AAAABjS9RHQ",
+          "number": 2
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTNr2g",
+          "number": 3
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTNs8g",
+          "number": 4
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTNuug",
+          "number": 5
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTX47A",
+          "number": 6
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTX6lg",
+          "number": 7
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTgWBQ",
+          "number": 8
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTgZlw",
+          "number": 9
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTgdgQ",
+          "number": 10
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTghYQ",
+          "number": 11
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTgk5A",
+          "number": 12
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTgn_A",
+          "number": 13
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjV-urg",
+          "number": 15
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjstWtg",
+          "number": 18
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABkHkZyw",
+          "number": 22
+        }
+      ],
+      "owner": "Holon-Agentic-Coder"
+    }
+  }
+}
