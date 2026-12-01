@@ -27,12 +27,6 @@ resource "github_repository_ruleset" "main" {
     }
   }
 
-  bypass_actors {
-    actor_id    = "5"
-    actor_type  = "RepositoryRole"
-    bypass_mode = "always"
-  }
-
   # why: deletion = true enables the branch-deletion rule, which is what protects main. The ruleset API export lists
   # that rule only as {"type": "deletion"}, so a hand translation that looks for a boolean can drop it.
   rules {
@@ -49,9 +43,21 @@ resource "github_repository_ruleset" "main" {
       allowed_merge_methods             = ["squash"]
     }
 
+    commit_message_pattern {
+      name     = "no co-authored-by trailers"
+      operator = "regex"
+      pattern  = "(?im)^co-authored-by:"
+      negate   = true
+    }
+
     merge_queue {
-      grouping_strategy = "ALLGREEN"
-      merge_method      = "SQUASH"
+      check_response_timeout_minutes    = 60
+      grouping_strategy                 = "ALLGREEN"
+      max_entries_to_build              = 5
+      max_entries_to_merge              = 5
+      merge_method                      = "SQUASH"
+      min_entries_to_merge              = 1
+      min_entries_to_merge_wait_minutes = 5
     }
 
     copilot_code_review {
