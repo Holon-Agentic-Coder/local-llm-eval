@@ -135,6 +135,63 @@ jobs:
             *) exit 1 ;;
           esac
 
+      - name: Probe GITHUB_TOKEN against the board
+        working-directory: board
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          probe() {
+            echo "### $1"
+            gh api graphql -f query="$2" -F owner="$GITHUB_REPOSITORY_OWNER" 2>&1
+            echo "exit $?"
+          }
+          {
+            probe "organization projectV2(number: 1)" \
+              'query($owner: String!) { organization(login: $owner) { projectV2(number: 1) { id title } } }'
+            probe "organization projectsV2" \
+              'query($owner: String!) { organization(login: $owner) { projectsV2(first: 1) { totalCount } } }'
+            probe "projectV2 items" \
+              'query($owner: String!) { organization(login: $owner) { projectV2(number: 1) { items(first: 1) { totalCount } } } }'
+          } > probe.txt
+          cat probe.txt
+          {
+            echo "## GITHUB_TOKEN board probe"
+            echo ""
+            echo '```'
+            cat probe.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Board plan
+        working-directory: board
+        env:
+          GH_TOKEN: ${{ secrets.BOARD_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::secret BOARD_TOKEN is not set in environment repo-config"
+            exit 1
+          fi
+          set +e
+          python3 reconcile.py plan > board.txt 2>&1
+          board_exit=$?
+          set -e
+          cat board.txt
+          {
+            echo "## Board plan"
+            echo ""
+            echo '```'
+            cat board.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$board_exit" in
+            0) echo "board_drift=false" >> "$GITHUB_ENV" ;;
+            2) echo "board_drift=true" >> "$GITHUB_ENV" ;;
+            *) exit 1 ;;
+          esac
+
       - name: Apply
         if: inputs.plan_only == 'false' && env.drift == 'true'
         env:
@@ -147,11 +204,18 @@ jobs:
           GH_TOKEN: ${{ secrets.REPO_CONFIG_TOKEN }}
         run: python3 residual.py apply
 
+      - name: Board apply
+        if: inputs.plan_only == 'false' && env.board_drift == 'true'
+        working-directory: board
+        env:
+          GH_TOKEN: ${{ secrets.BOARD_TOKEN }}
+        run: python3 reconcile.py apply
+
       - name: Record apply result
         if: inputs.plan_only == 'false'
         run: |
-          if [ "${drift}" = "false" ] && [ "${residual_drift}" = "false" ]; then
+          if [ "${drift}" = "false" ] && [ "${residual_drift}" = "false" ] && [ "${board_drift}" = "false" ]; then
             echo "Nothing to apply: GitHub already matches the declaration." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "Applied. Re-run with plan_only to confirm the plan gate and the residual plan report no drift." >> "$GITHUB_STEP_SUMMARY"
+            echo "Applied. Re-run with plan_only to confirm the plan gate, the residual plan and the board plan report no drift." >> "$GITHUB_STEP_SUMMARY"
           fi

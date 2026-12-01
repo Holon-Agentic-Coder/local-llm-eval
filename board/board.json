@@ -1,0 +1,224 @@
+{
+  "owner": "Holon-Agentic-Coder",
+  "project": {
+    "title": "local-llm-eval",
+    "public": true,
+    "short_description": "",
+    "readme": "",
+    "closed": false
+  },
+  "repositories": ["local-llm-eval"],
+  "fields": [
+    {
+      "name": "Title",
+      "type": "TITLE"
+    },
+    {
+      "name": "Assignees",
+      "type": "ASSIGNEES"
+    },
+    {
+      "name": "Status",
+      "type": "SINGLE_SELECT",
+      "options": [
+        {
+          "name": "Backlog",
+          "color": "GREEN",
+          "description": "This item hasn't been started"
+        },
+        {
+          "name": "Ready",
+          "color": "BLUE",
+          "description": "This is ready to be picked up"
+        },
+        {
+          "name": "In progress",
+          "color": "YELLOW",
+          "description": "This is actively being worked on"
+        },
+        {
+          "name": "In review",
+          "color": "PURPLE",
+          "description": "This item is in review"
+        },
+        {
+          "name": "Done",
+          "color": "ORANGE",
+          "description": "This has been completed"
+        }
+      ]
+    },
+    {
+      "name": "Labels",
+      "type": "LABELS"
+    },
+    {
+      "name": "Linked pull requests",
+      "type": "LINKED_PULL_REQUESTS"
+    },
+    {
+      "name": "Milestone",
+      "type": "MILESTONE"
+    },
+    {
+      "name": "Repository",
+      "type": "REPOSITORY"
+    },
+    {
+      "name": "Reviewers",
+      "type": "REVIEWERS"
+    },
+    {
+      "name": "Parent issue",
+      "type": "PARENT_ISSUE"
+    },
+    {
+      "name": "Sub-issues progress",
+      "type": "SUB_ISSUES_PROGRESS"
+    },
+    {
+      "name": "Created",
+      "type": "CREATED"
+    },
+    {
+      "name": "Updated",
+      "type": "UPDATED"
+    },
+    {
+      "name": "Closed",
+      "type": "CLOSED"
+    },
+    {
+      "name": "Size",
+      "type": "SINGLE_SELECT",
+      "options": [
+        {
+          "name": "XS",
+          "color": "GREEN",
+          "description": ""
+        },
+        {
+          "name": "S",
+          "color": "PURPLE",
+          "description": ""
+        },
+        {
+          "name": "M",
+          "color": "RED",
+          "description": ""
+        },
+        {
+          "name": "L",
+          "color": "YELLOW",
+          "description": ""
+        },
+        {
+          "name": "XL",
+          "color": "PINK",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "Estimate",
+      "type": "NUMBER"
+    },
+    {
+      "name": "Priority",
+      "type": "TEXT"
+    }
+  ],
+  "views": [
+    {
+      "name": "Backlog",
+      "layout": "BOARD_LAYOUT",
+      "filter": "",
+      "visible_fields": [
+        "Title",
+        "Assignees",
+        "Status",
+        "Linked pull requests",
+        "Sub-issues progress",
+        "Size",
+        "Estimate",
+        "Labels",
+        "Parent issue",
+        "Priority"
+      ],
+      "group_by": [],
+      "vertical_group_by": ["Status"],
+      "sort_by": []
+    },
+    {
+      "name": "Priority board",
+      "layout": "BOARD_LAYOUT",
+      "filter": "",
+      "visible_fields": [
+        "Title",
+        "Assignees",
+        "Status",
+        "Linked pull requests",
+        "Sub-issues progress",
+        "Size",
+        "Estimate"
+      ],
+      "group_by": [],
+      "vertical_group_by": ["Status"],
+      "sort_by": []
+    },
+    {
+      "name": "Team items",
+      "layout": "TABLE_LAYOUT",
+      "filter": "",
+      "visible_fields": [
+        "Title",
+        "Status",
+        "Linked pull requests",
+        "Sub-issues progress",
+        "Size",
+        "Estimate"
+      ],
+      "group_by": ["Status"],
+      "vertical_group_by": [],
+      "sort_by": []
+    },
+    {
+      "name": "Roadmap",
+      "layout": "ROADMAP_LAYOUT",
+      "filter": "",
+      "visible_fields": [],
+      "group_by": [],
+      "vertical_group_by": [],
+      "sort_by": []
+    },
+    {
+      "name": "My items",
+      "layout": "TABLE_LAYOUT",
+      "filter": "assignee:@me",
+      "visible_fields": [
+        "Title",
+        "Linked pull requests",
+        "Sub-issues progress",
+        "Size",
+        "Estimate"
+      ],
+      "group_by": [],
+      "vertical_group_by": [],
+      "sort_by": []
+    }
+  ],
+  "workflows": {
+    "Auto-add sub-issues to project": true,
+    "Auto-add to project": true,
+    "Auto-close issue": true,
+    "Item added to project": true,
+    "Item closed": true,
+    "Pull request linked to issue": true,
+    "Pull request merged": true
+  },
+  "items": {
+    "repository": "local-llm-eval",
+    "status_field": "Status",
+    "default_status": "Backlog"
+  }
+}

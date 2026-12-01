@@ -1,0 +1,72 @@
+{
+  "repository": {
+    "issues": {
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wMVQxMTowNTo0MlrPAAAAAZB5Gcs="
+      },
+      "nodes": [
+        {
+          "id": "I_kwDOV_F8Is8AAAABjS9RHQ",
+          "number": 2
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTNr2g",
+          "number": 3
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTNs8g",
+          "number": 4
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTNuug",
+          "number": 5
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTX47A",
+          "number": 6
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTX6lg",
+          "number": 7
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTgWBQ",
+          "number": 8
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTgZlw",
+          "number": 9
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTgdgQ",
+          "number": 10
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTghYQ",
+          "number": 11
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTgk5A",
+          "number": 12
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjTgn_A",
+          "number": 13
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjV-urg",
+          "number": 15
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABjstWtg",
+          "number": 18
+        },
+        {
+          "id": "I_kwDOV_F8Is8AAAABkHkZyw",
+          "number": 22
+        }
+      ]
+    }
+  }
+}
