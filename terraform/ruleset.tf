@@ -27,6 +27,12 @@ resource "github_repository_ruleset" "main" {
     }
   }
 
+  bypass_actors {
+    actor_id    = 5
+    actor_type  = "RepositoryRole"
+    bypass_mode = "always"
+  }
+
   # why: deletion = true enables the branch-deletion rule, which is what protects main. The ruleset API export lists
   # that rule only as {"type": "deletion"}, so a hand translation that looks for a boolean can drop it.
   rules {
