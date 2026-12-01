@@ -24,7 +24,8 @@ repository and writes the difference, keeping no state.
 ## Decision
 
 **OpenTofu with HCL.** `terraform/` holds the declaration, the plan gate's drift check is the check, and `tofu apply` is
-a human command run behind the guards below. State handling is [Decision 0002](0002-throwaway-state.md).
+a human command run behind the guards below. State handling is [Decision 0002](0002_throwaway_state.md). How to run it
+is in [Repository configuration](../../knowledge/repo_config.md).
 
 The reversal from the scripted design is not a change of taste. It followed from measuring the provider rather than
 reading about it, and three findings moved the decision:
@@ -66,7 +67,7 @@ is nothing for the authoritative set to remove.
 it disappears with the block; with the block removed and state populated, the plan read
 `# github_repository.this will be destroyed`. Terraform documents `removed { lifecycle { deletion_protection = true } }`
 for this and **OpenTofu 1.13.10 does not implement it**, in either syntax. So `prevent_destroy` stays because it does
-stop a replacement. [Decision 0002](0002-throwaway-state.md) keeps state empty, so a deleted block plans no destroy.
+stop a replacement. [Decision 0002](0002_throwaway_state.md) keeps state empty, so a deleted block plans no destroy.
 
 **A typo in `name` renames the live repository.** `name` has no `ForceNew`, so a rename plans as `1 to change`.
 
@@ -107,7 +108,7 @@ is most of a ruleset body. HCL does not have this problem because it was built f
 
 ## Consequences
 
-No state is kept between runs: [Decision 0002](0002-throwaway-state.md) records how every run adopts by import.
+No state is kept between runs: [Decision 0002](0002_throwaway_state.md) records how every run adopts by import.
 
 A reviewer reading `tofu plan` output is not reading the whole truth on one resource, `github_issue_labels`, which is
 why the label set is fully populated and the gate is what stands between a one-word edit and a deleted repository.
@@ -120,7 +121,7 @@ The cost is real and is accepted: `apply` no longer requires reading a plan in a
 dispatches a run without opening the summary has approved a write they did not read.
 
 The default workflow token cannot be granted administration, so the provider reads `REPO_CONFIG_TOKEN`, a secret of the
-GitHub Environment `repo-config`; [Decision 0002](0002-throwaway-state.md#the-main-ruleset-and-the-provider-token)
+GitHub Environment `repo-config`; [Decision 0002](0002_throwaway_state.md#the-main-ruleset-and-the-provider-token)
 records it.
 
 ## Revisions
