@@ -58,8 +58,8 @@ BOARD_OWNER=scratch-org python3 board/reconcile.py create  # recreate the board 
 ```
 
 The token goes in `GH_TOKEN`. `plan` needs the `read:project` scope (or, fine-grained, organisation **Projects: Read**)
-and repository **Issues: Read**; `apply` and `create` need **Projects: Read and write**. `BOARD_OWNER` must be an
-organisation holding a repository named as `repositories` and `items.repository` declare.
+and repository **Issues: Read**; `apply` and `create` need **Projects: Read and write**. `BOARD_OWNER` moves only
+the project: issues, the repository link and item ownership always use the declaration's `owner`.
 
 Exit codes are decided this way, and `apply` exits `0` on purpose even when only not-settable drift remains while
 `plan` on the same board exits `2`. `plan` answers "does the board match the files?", `apply` answers "did every

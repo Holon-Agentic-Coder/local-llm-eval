@@ -369,6 +369,16 @@ def test_owner_logins_differing_only_in_case_read_as_the_same_owner(capsys):
     assert "no drift" in capsys.readouterr().out
 
 
+def test_a_board_owner_differing_only_in_case_still_links_the_repository(capsys):
+    live = recorded()
+    project(live)["repositories"]["nodes"] = []
+    api = RecordedApi(live)
+    result = reconcile.reconcile(DECLARATION, "apply", OWNER.lower(), api)
+    assert result == reconcile.NO_DRIFT
+    assert api.named("LinkRepository") == [{"input": {"projectId": project(live)["id"], "repositoryId": "R_recorded"}}]
+    assert "this board belongs to" not in capsys.readouterr().out
+
+
 def test_project_settings_are_updated_in_place():
     live = recorded()
     project(live)["public"] = False
