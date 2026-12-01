@@ -277,7 +277,7 @@ def option_changes(field, live_field):
     def write(api):
         api(UPDATE_FIELD, {"input": {"fieldId": live_field["id"], input_key: wanted}})
 
-    return [Change(f"field {field['name']}", detail + ", every live option keeps its id", write)] + changes
+    return [Change(f"field {field['name']}", detail + ", every live option keeps its id", write), *changes]
 
 
 def create_field_change(project_id, field):

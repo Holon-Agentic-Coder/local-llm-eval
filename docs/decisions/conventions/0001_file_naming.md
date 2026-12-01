@@ -34,8 +34,8 @@ to them was updated.
 **kebab-case everywhere.** Python modules and test files cannot follow it, so it would need a permanent exception for
 all code. That code is growing with the project structure (#7) and the benchmark drivers.
 
-**snake_case everywhere, workflows included.** It would rename `repo-config.yml`, change the command that dispatches
-it, and make this repository's workflows read differently from `holon-agentic-coder`'s, which #5 asks to avoid.
+**snake_case everywhere, workflows included.** It would rename `repo-config.yml`, change the command that dispatches it,
+and make this repository's workflows read differently from `holon-agentic-coder`'s, which #5 asks to avoid.
 
 ## Consequences
 

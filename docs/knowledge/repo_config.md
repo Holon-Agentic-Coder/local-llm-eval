@@ -141,10 +141,10 @@ document of the saved plan and a file of live label names, one per line, which t
 did not name in `allow_label_deletions`. A ruleset update is refused because it would delete the live `code_quality`
 rule, so ruleset changes go through the API for now; see
 [project_config decision 0002](../decisions/project_config/0002_throwaway_state.md#the-main-ruleset-and-the-provider-token).
-It fails closed: an unreadable plan, a document with no `resource_changes`, or a label-set write with no live label
-list is a rejection. A passing plan exits `0` when every resource change is a `no-op` and `2` when anything else is
-planned, listing each drifted address. The workflow runs it between plan and apply, applies only on `2`, and a rejected
-plan never reaches GitHub.
+It fails closed: an unreadable plan, a document with no `resource_changes`, or a label-set write with no live label list
+is a rejection. A passing plan exits `0` when every resource change is a `no-op` and `2` when anything else is planned,
+listing each drifted address. The workflow runs it between plan and apply, applies only on `2`, and a rejected plan
+never reaches GitHub.
 
 `terraform/tests/` checks the gate against real `tofu show -json` output captured from empty-state plans of this
 configuration (the declaration, a copy declaring the live values so every import is a `no-op`, a rename, a

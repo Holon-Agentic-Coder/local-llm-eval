@@ -1,10 +1,10 @@
 # Board configuration
 
 The Projects v2 board of this repository, organisation project `local-llm-eval`, is declared in `board/board.json` and
-reconciled by `board/reconcile.py` through the GitHub GraphQL API. OpenTofu has no Projects v2 resource, which is why the
-board is scripted; the decision and its revisit triggers are in
-[project_config decision 0003](../decisions/project_config/0003_scripted_board_reconciler.md).
-How the board is worked day to day, including who moves a card, is in `.agents/workflows.md`.
+reconciled by `board/reconcile.py` through the GitHub GraphQL API. OpenTofu has no Projects v2 resource, which is why
+the board is scripted; the decision and its revisit triggers are in
+[project_config decision 0003](../decisions/project_config/0003_scripted_board_reconciler.md). How the board is worked
+day to day, including who moves a card, is in `.agents/workflows.md`.
 
 ## Layout
 
@@ -58,22 +58,22 @@ BOARD_OWNER=scratch-org python3 board/reconcile.py create  # recreate the board 
 ```
 
 The token goes in `GH_TOKEN`. `plan` needs the `read:project` scope (or, fine-grained, organisation **Projects: Read**)
-and repository **Issues: Read**; `apply` and `create` need **Projects: Read and write**. `BOARD_OWNER` moves only
-the project: issues, the repository link and item ownership always use the declaration's `owner`.
+and repository **Issues: Read**; `apply` and `create` need **Projects: Read and write**. `BOARD_OWNER` moves only the
+project: issues, the repository link and item ownership always use the declaration's `owner`.
 
-Exit codes are decided this way, and `apply` exits `0` on purpose even when only not-settable drift remains while
-`plan` on the same board exits `2`. `plan` answers "does the board match the files?", `apply` answers "did every
-write the reconciler can make succeed?". A not-settable difference can only be fixed by hand, so failing `apply` on it
-would fail every workflow run until someone clicks in the web UI, and would make a refused write and a pending manual
-step look the same. `apply` instead prints how many not-settable differences remain and that `plan` keeps exiting
-`2` until they are fixed; the follow-up `plan` is the confirmation. `residual.py` uses the same split.
+Exit codes are decided this way, and `apply` exits `0` on purpose even when only not-settable drift remains while `plan`
+on the same board exits `2`. `plan` answers "does the board match the files?", `apply` answers "did every write the
+reconciler can make succeed?". A not-settable difference can only be fixed by hand, so failing `apply` on it would fail
+every workflow run until someone clicks in the web UI, and would make a refused write and a pending manual step look the
+same. `apply` instead prints how many not-settable differences remain and that `plan` keeps exiting `2` until they are
+fixed; the follow-up `plan` is the confirmation. `residual.py` uses the same split.
 
 `apply` never creates a project: a project renamed in the web UI would otherwise be duplicated rather than found. Only
 `create` does, and the workflow never runs it.
 
 The reconciler resolves every id at run time and has no code path that deletes, unlinks, clears, archives or recreates
-anything: no `delete*`, `unlink*`, `clear*` or `archive*` mutation appears in it, and a test asserts that. A field
-whose type differs is reported as a migration to make by hand, because recreating it would lose every stored value.
+anything: no `delete*`, `unlink*`, `clear*` or `archive*` mutation appears in it, and a test asserts that. A field whose
+type differs is reported as a migration to make by hand, because recreating it would lose every stored value.
 
 Option ids are the only thing standing between an option update and lost `Status` values: `updateProjectV2Field`
 replaces the whole option list, so every live option is sent with its id. An option drift line names each option that
@@ -82,11 +82,11 @@ differs and what differs, for example `option "Ready" description "a" -> "b"`, a
 ## Recreating the board
 
 `create` recreates the project, its fields and options, its views and their visible field sets, and adds every open
-issue. The recreation reads back identically to the original apart from four manual steps that no API can perform
-(issue #15, first acceptance criterion):
+issue. The recreation reads back identically to the original apart from four manual steps that no API can perform (issue
+#15, first acceptance criterion):
 
-1. Remove GitHub's default `Todo` and `In Progress` `Status` options and the default `View 1` view from the new
-   project. `create` keeps them and reports them as undeclared, because the reconciler never deletes.
+1. Remove GitHub's default `Todo` and `In Progress` `Status` options and the default `View 1` view from the new project.
+   `create` keeps them and reports them as undeclared, because the reconciler never deletes.
 2. Set `Team items` to group by `Status`. View grouping cannot be written through the API.
 3. Enable "Auto-add to project" in the project's Workflows page. A new project does not have it (`enabled null`), and
    workflows cannot be written.

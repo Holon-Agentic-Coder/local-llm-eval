@@ -5,8 +5,8 @@ How work moves through this repository. These rules apply to everyone working he
 ## The Projects board
 
 Work is tracked on the organisation Projects board
-[local-llm-eval](https://github.com/orgs/Holon-Agentic-Coder/projects/1).
-Every open issue of this repository has a card on it, and its **Status** column says where the work stands.
+[local-llm-eval](https://github.com/orgs/Holon-Agentic-Coder/projects/1). Every open issue of this repository has a card
+on it, and its **Status** column says where the work stands.
 
 | Status          | Means                                                                                                                | A card enters it when                                                                         | Moved by                                                                      |
 | :-------------- | :------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
@@ -30,8 +30,8 @@ Moving a card needs a token with the `project` scope, for example after `gh auth
 
 ## Decision records
 
-From conventions decision 0001 on, every decision about how this repository works is recorded in `docs/decisions/`,
-in the same pull request as the change it decides. That covers a maintainer's ruling, a design choice with alternatives,
+From conventions decision 0001 on, every decision about how this repository works is recorded in `docs/decisions/`, in
+the same pull request as the change it decides. That covers a maintainer's ruling, a design choice with alternatives,
 and a reversal of an earlier record. These instructions are a maintainer decision (Thomas Han, 2026-12-01) taken in the
 same change that adopted the rule, so, like rulings made before it such as the **In progress** rule above, they have no
 record yet.
@@ -47,9 +47,9 @@ record yet.
   `Decided by: <name>, <role>[, in <issue or epic>]. Status: accepted, <YYYY-MM-DD>.`, followed by
   `Implements issue #N.` when it closes an issue and `Amends decision NNNN.` or `Supersedes decision NNNN.` when it
   changes an earlier record.
-- **Sections.** `## Context`, `## Decision`, `## Alternatives rejected`, `## Consequences` and
-  `## Triggers to revisit`. Topic sections, and `## Evidence` when measurements drove the choice, go between
-  `## Decision` and `## Alternatives rejected`; `## Revisions` goes just before `## Triggers to revisit`.
+- **Sections.** `## Context`, `## Decision`, `## Alternatives rejected`, `## Consequences` and `## Triggers to revisit`.
+  Topic sections, and `## Evidence` when measurements drove the choice, go between `## Decision` and
+  `## Alternatives rejected`; `## Revisions` goes just before `## Triggers to revisit`.
 - **Attribution.** A maintainer's ruling names the maintainer and the date. A choice made while implementing says so in
   so many words, and is never credited to the maintainer.
 - **Changing a decision.** Never rewrite the substance of an accepted record; renames, link and path changes,

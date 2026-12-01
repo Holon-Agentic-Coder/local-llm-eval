@@ -98,11 +98,7 @@ def main():
     if len(sys.argv) not in (2, 3):
         print("usage: plan_gate.py PLAN_JSON [LIVE_LABELS]", file=sys.stderr)
         return REJECTED
-    allowed = {
-        name.strip()
-        for name in os.environ.get("ALLOW_LABEL_DELETIONS", "").split(",")
-        if name.strip()
-    }
+    allowed = {name.strip() for name in os.environ.get("ALLOW_LABEL_DELETIONS", "").split(",") if name.strip()}
     try:
         changes = resource_changes(sys.argv[1])
         live_labels = read_live_labels(sys.argv[2] if len(sys.argv) == 3 else None)
@@ -123,8 +119,10 @@ def main():
         )
         return REJECTED
 
-    print("Plan gate passed: no repository destruction, replacement, rename, ruleset update or deletion, "
-          "or undeclared label deletion.")
+    print(
+        "Plan gate passed: no repository destruction, replacement, rename, ruleset update or deletion, "
+        "or undeclared label deletion."
+    )
     drift = drifted(changes)
     if not drift:
         print("No drift: every resource change is a no-op.")

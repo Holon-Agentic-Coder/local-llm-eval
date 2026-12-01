@@ -163,7 +163,7 @@ def test_closed_issues_and_other_repositories_are_left_alone():
     for item in issue_items(live):
         item["status"] = None
     open_numbers = {issue["number"] for issue in live["Issues"]["repository"]["issues"]["nodes"]}
-    result, api = run(live, "plan")
+    result, _api = run(live, "plan")
     assert result == reconcile.DRIFT
     live_items = {item["id"]: item["content"]["number"] for item in issue_items(live)}
     _, applied = run(live, "apply")
@@ -232,7 +232,7 @@ def test_an_option_colour_change_is_an_update_in_place(capsys):
     live = recorded()
     declared = field(recorded(), "Size")["options"][0]
     field(live, "Size")["options"][0]["color"] = "GRAY"
-    result, api = run(live, "apply")
+    _result, api = run(live, "apply")
     output = capsys.readouterr().out
     assert f'option "{declared["name"]}" color "GRAY" -> "{declared["color"]}"' in output
     assert "options [" not in output
@@ -246,7 +246,7 @@ def test_an_option_description_change_names_the_option_and_both_descriptions(cap
     ready = next(option for option in field(live, "Status")["options"] if option["name"] == "Ready")
     declared = ready["description"]
     ready["description"] = "changed by hand"
-    result, api = run(live, "plan")
+    result, _api = run(live, "plan")
     output = capsys.readouterr().out
     assert result == reconcile.DRIFT
     assert f'field Status: option "Ready" description "changed by hand" -> {json.dumps(declared)}, every live' in output
@@ -282,7 +282,7 @@ def test_undeclared_fields_views_and_options_are_reported_and_kept(capsys):
     project(live)["fields"]["nodes"].append({"id": "PVTF_extra", "name": "Team", "dataType": "TEXT"})
     project(live)["views"]["nodes"].append({**view(live, "Roadmap"), "id": "PVTV_extra", "name": "View 1"})
     field(live, "Size")["options"].append({"id": "extra", "name": "XXL", "color": "RED", "description": ""})
-    result, api = run(live, "plan")
+    result, _api = run(live, "plan")
     output = capsys.readouterr().out
     assert result == reconcile.DRIFT
     assert "field Team: undeclared: kept, never removed" in output
@@ -325,7 +325,7 @@ def test_a_missing_view_is_created_then_filtered():
 def test_grouping_differences_are_reported_and_not_written(capsys):
     live = recorded()
     view(live, "Team items")["groupByFields"]["nodes"] = []
-    result, api = run(live, "plan")
+    result, _api = run(live, "plan")
     assert result == reconcile.DRIFT
     assert 'view Team items: group_by [] -> ["Status"] (not settable' in capsys.readouterr().out
     _, applied = run(live, "apply")
@@ -336,7 +336,7 @@ def test_a_disabled_required_workflow_is_drift_that_is_never_written(capsys):
     live = recorded()
     auto_add = next(node for node in project(live)["workflows"]["nodes"] if node["name"] == "Auto-add to project")
     auto_add["enabled"] = False
-    result, api = run(live, "plan")
+    result, _api = run(live, "plan")
     assert result == reconcile.DRIFT
     assert "workflow Auto-add to project: enabled false -> true (not settable" in capsys.readouterr().out
     _, applied = run(live, "apply")
