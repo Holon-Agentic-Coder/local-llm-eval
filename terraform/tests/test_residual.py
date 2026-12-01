@@ -50,6 +50,12 @@ def reconcile_security(live, mode):
     return residual.reconcile(REPOSITORY_ENDPOINT, SECTION, DECLARED_SECURITY, mode, api), api
 
 
+def live_unlike_the_declaration():
+    live = recorded("repository_security_disabled.json")
+    live["security_and_analysis"]["secret_scanning_non_provider_patterns"] = UNDECLARED_NON_PROVIDER_PATTERNS
+    return live
+
+
 def record_gh_api(monkeypatch, responses):
     reads = []
 
@@ -111,10 +117,10 @@ def test_language_order_is_not_drift():
     assert residual.differences(DECLARED, live) == []
 
 
-def live_unlike_the_declaration():
-    live = recorded("repository_security_disabled.json")
-    live["security_and_analysis"]["secret_scanning_non_provider_patterns"] = UNDECLARED_NON_PROVIDER_PATTERNS
-    return live
+def test_security_declaration_matches_what_github_keeps():
+    result, api = reconcile_security(recorded("repository_security_disabled.json"), "plan")
+    assert result == residual.NO_DRIFT
+    assert writes(api) == []
 
 
 def test_non_provider_patterns_unlike_the_declaration_are_drift_in_plan_mode_without_writing(capsys):
