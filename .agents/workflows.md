@@ -28,6 +28,29 @@ this repository's working convention and change by pull request.
 
 Moving a card needs a token with the `project` scope, for example after `gh auth refresh -s project`.
 
+## Decision records
+
+Every decision about how this repository works is recorded in `docs/decisions/`, in the same pull request as the
+change it decides. That covers a maintainer's ruling, a design choice with alternatives, and a reversal of an earlier
+record.
+
+- **Where.** `docs/decisions/<area>/NNNN_<slug>.md`. Repository, board and file-convention decisions are in
+  `project_config`. A new area gets its own snake_case directory only when no existing area fits.
+- **Numbering.** Four digits, sequential within the area, never reused. The next record takes the highest number plus
+  one. A merged record keeps its number.
+- **Name.** The slug is snake_case and says what was decided, for example `0002_throwaway_state.md`.
+- **Header.** `# Decision NNNN: <the decision as a statement>`, then
+  `Decided by: <name>, <role>. Status: accepted, <YYYY-MM-DD>.` with `Implements issue #N.` when it closes an issue.
+- **Sections.** `## Context`, `## Decision`, `## Alternatives rejected`, `## Consequences` and
+  `## Triggers to revisit`. Add `## Evidence` when measurements drove the choice.
+- **Attribution.** A maintainer's ruling names the maintainer and the date. A choice made while implementing says so in
+  so many words, and is never credited to the maintainer.
+- **Changing a decision.** Never rewrite an accepted record. Add a new record that states what it supersedes. Then add
+  a `## Revisions` entry to the old one with the date and a link to the new record, and change its status to
+  `superseded by NNNN`. A narrower amendment works the same way: the new record says "amends NNNN".
+- **Where the rule lives.** A rule people follow day to day goes in this file or in `docs/knowledge/`. The decision
+  record keeps the reasons and the rejected alternatives, and the two link to each other.
+
 ## Naming
 
 Each kind of file has one convention. A new name follows the row it belongs to.
