@@ -46,6 +46,22 @@ def reconcile_security(live, mode):
     return residual.reconcile(REPOSITORY_ENDPOINT, SECTION, DECLARED_SECURITY, mode, api), api
 
 
+def record_gh_api(monkeypatch, responses):
+    reads = []
+
+    def recorded_run(command, **_):
+        endpoint = command[2]
+        reads.append(endpoint)
+        if endpoint not in responses:
+            return subprocess.CompletedProcess(command, 1, stdout="", stderr="HTTP 403")
+        return subprocess.CompletedProcess(command, 0, stdout=json.dumps(responses[endpoint]), stderr="")
+
+    monkeypatch.setattr(residual.subprocess, "run", recorded_run)
+    monkeypatch.setattr(residual.sys, "argv", ["residual.py", "plan"])
+    monkeypatch.setenv("GITHUB_REPOSITORY", REPOSITORY)
+    return reads
+
+
 def run_script(*arguments, repository=REPOSITORY):
     environment = {key: value for key, value in os.environ.items() if key != "GITHUB_REPOSITORY"}
     if repository:
@@ -151,3 +167,32 @@ def test_extra_argument_fails_before_any_read():
     result = run_script("plan", "apply")
     assert result.returncode == residual.FAILED
     assert "usage:" in result.stderr
+
+
+def test_main_exits_with_the_worse_of_the_two_residual_results(monkeypatch):
+    reads = record_gh_api(
+        monkeypatch,
+        {
+            CODE_SCANNING_ENDPOINT: recorded("default_setup_configured.json"),
+            REPOSITORY_ENDPOINT: recorded("repository_security_disabled.json"),
+        },
+    )
+    assert residual.main() == residual.DRIFT
+    assert reads == [CODE_SCANNING_ENDPOINT, REPOSITORY_ENDPOINT]
+
+
+def test_main_without_drift_in_either_residual_exits_no_drift(monkeypatch):
+    live = recorded("repository_security_disabled.json")
+    live["security_and_analysis"].update(DECLARED_SECURITY)
+    record_gh_api(
+        monkeypatch,
+        {CODE_SCANNING_ENDPOINT: recorded("default_setup_configured.json"), REPOSITORY_ENDPOINT: live},
+    )
+    assert residual.main() == residual.NO_DRIFT
+
+
+def test_main_fails_on_the_first_failed_read_without_reading_further(monkeypatch, capsys):
+    reads = record_gh_api(monkeypatch, {REPOSITORY_ENDPOINT: recorded("repository_security_disabled.json")})
+    assert residual.main() == residual.FAILED
+    assert reads == [CODE_SCANNING_ENDPOINT]
+    assert "HTTP 403" in capsys.readouterr().err

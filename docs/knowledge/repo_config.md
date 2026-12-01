@@ -9,19 +9,19 @@ the people who made it, and the options rejected are in
 
 ## Layout
 
-| Path                                   | What it holds                                                                                         |
-| :------------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `terraform/versions.tf`                | Version constraints and the `integrations/github` provider                                            |
-| `terraform/repo.tf`                    | Repository settings, topics, merge methods, `security_and_analysis`, vulnerability alerts, dependabot |
-| `terraform/labels.tf`                  | The authoritative label set                                                                           |
-| `terraform/ruleset.tf`                 | The `main` branch ruleset                                                                             |
-| `terraform/plan_gate.py`               | Rejects a plan that would destroy, replace, rename, or silently delete                                |
-| `terraform/code_scanning.json`         | The declared CodeQL default setup                                                                     |
-| `terraform/security_and_analysis.json` | The declared `security_and_analysis` fields the provider never sends                                  |
-| `terraform/residual.py`                | Reconciles those two declarations through the API: plan reports drift, apply writes it                |
-| `.terraform-version`                   | The one OpenTofu version this repository is maintained against                                        |
-| `.github/workflows/repo-config.yml`    | Manually dispatched build: plan, gate, residual plan, apply, residual apply                           |
-| `LICENSE`                              | Apache-2.0                                                                                            |
+| Path                                   | What it holds                                                                                                         |
+| :------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `terraform/versions.tf`                | Version constraints and the `integrations/github` provider                                                            |
+| `terraform/repo.tf`                    | Repository settings, topics, merge methods, `security_and_analysis`, vulnerability alerts, dependabot, default branch |
+| `terraform/labels.tf`                  | The authoritative label set                                                                                           |
+| `terraform/ruleset.tf`                 | The `main` branch ruleset                                                                                             |
+| `terraform/plan_gate.py`               | Rejects a plan that would destroy, replace, rename, or silently delete                                                |
+| `terraform/code_scanning.json`         | The declared CodeQL default setup                                                                                     |
+| `terraform/security_and_analysis.json` | The declared `security_and_analysis` fields the provider never sends                                                  |
+| `terraform/residual.py`                | Reconciles those two declarations through the API: plan reports drift, apply writes it                                |
+| `.terraform-version`                   | The one OpenTofu version this repository is maintained against                                                        |
+| `.github/workflows/repo-config.yml`    | Manually dispatched build: plan, gate, residual plan, apply, residual apply                                           |
+| `LICENSE`                              | Apache-2.0                                                                                                            |
 
 ## Commands
 
@@ -166,15 +166,15 @@ that looks for a boolean finds none and leaves `main` deletable while reading as
 
 ## Coverage
 
-| Scope                                                                                                                                                | Status                                                                                                                                |
-| :--------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
-| Settings, topics, merge methods and commit message templates, labels, ruleset, secret scanning and push protection, dependabot, vulnerability alerts | Declared here                                                                                                                         |
-| CodeQL default setup                                                                                                                                 | Declared in `terraform/code_scanning.json`, reconciled by `residual.py`                                                               |
-| `secret_scanning_non_provider_patterns`                                                                                                              | Declared in `terraform/security_and_analysis.json`, reconciled by `residual.py`: in the provider schema, but never sent or read       |
-| `secret_scanning_validity_checks`                                                                                                                    | Not expressible: no such block in the provider schema                                                                                 |
-| `code_quality` ruleset rule                                                                                                                          | Not expressible: no such block in the provider schema                                                                                 |
-| The Projects v2 board                                                                                                                                | Out of scope, see issue #15                                                                                                           |
-| Archive/unarchive                                                                                                                                    | `archived = false` is declared, so an archived repository plans an update and `apply` unarchives it; `archive_on_destroy` is not used |
+| Scope                                                                                                                                                                | Status                                                                                                                                |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| Settings, topics, merge methods and commit message templates, default branch, labels, ruleset, secret scanning and push protection, dependabot, vulnerability alerts | Declared here                                                                                                                         |
+| CodeQL default setup                                                                                                                                                 | Declared in `terraform/code_scanning.json`, reconciled by `residual.py`                                                               |
+| `secret_scanning_non_provider_patterns`                                                                                                                              | Declared in `terraform/security_and_analysis.json`, reconciled by `residual.py`: in the provider schema, but never sent or read       |
+| `secret_scanning_validity_checks`                                                                                                                                    | Not expressible: no such block in the provider schema                                                                                 |
+| `code_quality` ruleset rule                                                                                                                                          | Not expressible: no such block in the provider schema                                                                                 |
+| The Projects v2 board                                                                                                                                                | Out of scope, see issue #15                                                                                                           |
+| Archive/unarchive                                                                                                                                                    | `archived = false` is declared, so an archived repository plans an update and `apply` unarchives it; `archive_on_destroy` is not used |
 
 ## State
 
