@@ -1,4 +1,4 @@
-# Decision 0004: file names follow one convention per kind of file
+# Decision 0001: file names follow one convention per kind of file
 
 Decided by: Thomas Han, maintainer. Status: accepted, 2026-12-01.
 
@@ -24,7 +24,7 @@ Names that live on GitHub rather than in files, such as the `repo-config` enviro
 decision. The working rule is kept in [.agents/workflows.md](../../../.agents/workflows.md#naming); this record keeps the
 reasons.
 
-Applied in the same change: decision records 0001 to 0003 were renamed to snake_case with `git mv`, and every link to
+Applied in the same change: the project configuration decision records 0001 to 0003 were renamed to snake_case with `git mv`, and every link to
 them was updated.
 
 ## Alternatives rejected

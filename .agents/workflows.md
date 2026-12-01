@@ -34,8 +34,8 @@ Every decision about how this repository works is recorded in `docs/decisions/`,
 change it decides. That covers a maintainer's ruling, a design choice with alternatives, and a reversal of an earlier
 record.
 
-- **Where.** `docs/decisions/<area>/NNNN_<slug>.md`. Repository, board and file-convention decisions are in
-  `project_config`. A new area gets its own snake_case directory only when no existing area fits.
+- **Where.** `docs/decisions/<area>/NNNN_<slug>.md`. Repository and board configuration decisions are in
+  `project_config`; decisions about how we work, such as file naming, are in `conventions`. A new area gets its own snake_case directory only when no existing area fits.
 - **Numbering.** Four digits, sequential within the area, never reused. The next record takes the highest number plus
   one. A merged record keeps its number.
 - **Name.** The slug is snake_case and says what was decided, for example `0002_throwaway_state.md`.
@@ -63,4 +63,4 @@ Each kind of file has one convention. A new name follows the row it belongs to.
 
 Names that live on GitHub rather than in files, such as the `repo-config` environment and labels, are not covered by
 these rules. Decided by Thomas Han, maintainer, 2026-12-01; the reasons and the rejected alternatives are in
-[Decision 0004](../docs/decisions/project_config/0004_file_naming_convention.md).
+[conventions decision 0001](../docs/decisions/conventions/0001_file_naming.md).
