@@ -131,6 +131,7 @@ records it.
 | 2026-11-30 | A manually dispatched run performs `plan`, the gate, and `apply`; the gate becomes the enforcement that decision replaces | Thomas Han |
 | 2026-12-01 | State handling superseded by decision 0002                                                                                | Thomas Han |
 | 2026-12-01 | The hand-created `main` ruleset is adopted, admin bypass kept, updates refused; token behind `repo-config`; see 0002      | Thomas Han |
+| 2026-12-01 | CodeQL default setup matches `holon-agentic-coder`, reconciled by a residual script outside the provider; see 0002        | Thomas Han |
 
 ## Triggers to revisit
 

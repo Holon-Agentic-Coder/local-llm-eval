@@ -1,9 +1,10 @@
 # Repository configuration in OpenTofu
 
 Repository settings, topics, labels, the `main` ruleset and security analysis are declared in `terraform/` and
-reconciled by OpenTofu. The decision behind it, the people who made it, and the options rejected are in
-[Decision 0001](../decisions/repo_config/0001-opentofu-repository-configuration.md); state handling is in
-[Decision 0002](../decisions/repo_config/0002-throwaway-state.md).
+reconciled by OpenTofu; CodeQL default setup, which the provider cannot declare, is reconciled by
+[a residual script](#residual-codeql-default-setup). The decision behind it, the people who made it, and the options
+rejected are in [Decision 0001](../decisions/repo_config/0001-opentofu-repository-configuration.md); state handling is
+in [Decision 0002](../decisions/repo_config/0002-throwaway-state.md).
 
 ## Layout
 
@@ -14,8 +15,10 @@ reconciled by OpenTofu. The decision behind it, the people who made it, and the 
 | `terraform/labels.tf`               | The authoritative label set                                                                           |
 | `terraform/ruleset.tf`              | The `main` branch ruleset                                                                             |
 | `terraform/plan_gate.py`            | Rejects a plan that would destroy, replace, rename, or silently delete                                |
+| `terraform/code_scanning.json`      | The declared CodeQL default setup                                                                     |
+| `terraform/residual.py`             | Reconciles that declaration through the API: plan reports drift, apply writes it                      |
 | `.terraform-version`                | The one OpenTofu version this repository is maintained against                                        |
-| `.github/workflows/repo-config.yml` | Manually dispatched build: plan, gate, apply                                                          |
+| `.github/workflows/repo-config.yml` | Manually dispatched build: plan, gate, residual plan, apply, residual apply                           |
 | `LICENSE`                           | Apache-2.0                                                                                            |
 
 ## Commands
@@ -32,6 +35,8 @@ tofu -chdir=terraform show -json plan.tfplan > terraform/plan.json
 gh api --paginate repos/Holon-Agentic-Coder/local-llm-eval/labels --jq '.[].name' > terraform/live_labels.txt
 python3 terraform/plan_gate.py terraform/plan.json terraform/live_labels.txt  # 0 no drift, 2 drift, 1 rejected
 tofu -chdir=terraform apply plan.tfplan
+GITHUB_REPOSITORY=Holon-Agentic-Coder/local-llm-eval python3 terraform/residual.py plan  # 0 no drift, 2 drift, 1 failed
+GITHUB_REPOSITORY=Holon-Agentic-Coder/local-llm-eval python3 terraform/residual.py apply
 ```
 
 Every plan starts from empty state and adopts by import, so its summary always lists imports and its exit code is not a
@@ -49,6 +54,28 @@ permissions and the reasons are in
 [Decision 0002](../decisions/repo_config/0002-throwaway-state.md#the-main-ruleset-and-the-provider-token). The
 workflow's own `GITHUB_TOKEN` only reads the `main` ruleset id and the live label list. A run without the secret fails
 before planning.
+
+## Residual: CodeQL default setup
+
+Provider 6.13.0 has no resource or data source for code scanning default setup, so `terraform/residual.py` reconciles
+it outside OpenTofu; why, and when it moves into HCL, is in
+[Decision 0002](../decisions/repo_config/0002-throwaway-state.md#codeql-default-setup-outside-the-provider). It owns
+code scanning default setup only: the `code_quality` ruleset rule stays guarded by the plan gate.
+
+The declaration is `terraform/code_scanning.json`, the one place it is kept: `state`, `languages`, `query_suite`,
+`threat_model` and `runner_type`, the fields `PATCH /repos/{owner}/{repo}/code-scanning/default-setup` accepts that
+`holon-agentic-coder` sets. `schedule` is not declared because the endpoint does not accept it; GitHub sets it to
+`weekly` once default setup is configured. The script reads the endpoint with `gh api`, compares each declared field
+(`languages` ignoring order), and prints every difference. `plan`, the default, never writes and exits `0` without
+drift, `2` with drift and `1` when the read fails. `apply` reads again and sends the declaration as one `PATCH` only
+when something differs. Both need **Administration** on the token: read for `plan`, write for `apply`.
+`terraform/tests/test_residual.py` runs it against `GET` responses recorded from both repositories, with the same
+`uvx pytest` command as the gate's tests.
+
+In the workflow the residual plan runs after the plan gate, with `REPO_CONFIG_TOKEN` as `GH_TOKEN`, on every run. The
+two drift signals are independent: `tofu apply` runs on the gate's drift and the residual apply on the residual plan's,
+each only with `plan_only` cleared, in that order. A gate rejection or a failed residual read fails the run before
+either apply, so nothing is written.
 
 ## Which version is pinned where
 
@@ -124,6 +151,7 @@ that looks for a boolean finds none and leaves `main` deletable while reading as
 | Scope                                                                                                                                                | Status                                                                     |
 | :--------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
 | Settings, topics, merge methods and commit message templates, labels, ruleset, secret scanning and push protection, dependabot, vulnerability alerts | Declared here                                                              |
+| CodeQL default setup                                                                                                                                 | Declared in `terraform/code_scanning.json`, reconciled by `residual.py`    |
 | `secret_scanning_validity_checks`                                                                                                                    | Not expressible: no such block in the provider schema                      |
 | `code_quality` ruleset rule                                                                                                                          | Not expressible: no such block in the provider schema                      |
 | The Projects v2 board                                                                                                                                | Out of scope, see issue #15                                                |

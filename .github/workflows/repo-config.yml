@@ -113,17 +113,45 @@ jobs:
             *) exit 1 ;;
           esac
 
+      - name: Residual plan
+        env:
+          GH_TOKEN: ${{ secrets.REPO_CONFIG_TOKEN }}
+        run: |
+          set +e
+          python3 residual.py plan > residual.txt 2>&1
+          residual_exit=$?
+          set -e
+          cat residual.txt
+          {
+            echo "## Residual plan"
+            echo ""
+            echo '```'
+            cat residual.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$residual_exit" in
+            0) echo "residual_drift=false" >> "$GITHUB_ENV" ;;
+            2) echo "residual_drift=true" >> "$GITHUB_ENV" ;;
+            *) exit 1 ;;
+          esac
+
       - name: Apply
         if: inputs.plan_only == 'false' && env.drift == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.REPO_CONFIG_TOKEN }}
         run: tofu apply -no-color plan.tfplan
 
+      - name: Residual apply
+        if: inputs.plan_only == 'false' && env.residual_drift == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.REPO_CONFIG_TOKEN }}
+        run: python3 residual.py apply
+
       - name: Record apply result
         if: inputs.plan_only == 'false'
         run: |
-          if [ "${drift}" = "false" ]; then
+          if [ "${drift}" = "false" ] && [ "${residual_drift}" = "false" ]; then
             echo "Nothing to apply: GitHub already matches the declaration." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "Applied. Re-run with plan_only to confirm the plan gate reports no drift." >> "$GITHUB_STEP_SUMMARY"
+            echo "Applied. Re-run with plan_only to confirm the plan gate and the residual plan report no drift." >> "$GITHUB_STEP_SUMMARY"
           fi

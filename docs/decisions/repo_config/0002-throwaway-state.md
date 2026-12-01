@@ -66,6 +66,17 @@ approves, and add the environment secret `REPO_CONFIG_TOKEN`: a fine-grained per
 installation token for this repository with **Administration** and **Issues** read/write. A dispatch before that step
 creates the environment with no reviewer, and the run fails on the missing secret before planning.
 
+## CodeQL default setup outside the provider
+
+Decided by: Thomas Han, maintainer, 2026-12-01.
+
+Code scanning uses CodeQL default setup matching `holon-agentic-coder`: configured, languages `actions` and `python`,
+query suite `default`, threat model `remote`, standard runners. `integrations/github` 6.13.0 has no resource for
+default setup, so `terraform/residual.py` reconciles it through the API from `terraform/code_scanning.json` in the same
+run, plan before apply; how is in
+[Repository configuration](../../knowledge/repo_config.md#residual-codeql-default-setup). It needs no state either:
+every run reads the live setup and compares.
+
 ## Evidence
 
 OpenTofu 1.13.10 and `integrations/github` 6.13.0, against this repository and its live `main` ruleset `28456589`, with
@@ -83,6 +94,8 @@ only `plan`, `show` and `validate`, measured 2026-12-01:
 | The repository block and its `import` deleted, references made literal | `Plan: 4 to import, 0 to add, 1 to change, 0 to destroy`: no destroy                      |
 | The label set's `import` block deleted                                 | the label set plans as a create with `before` null; the gate checks the live list         |
 | Importers read in the provider source                                  | labels, alerts and dependabot take the repository name; the ruleset takes `<repo>:<id>`   |
+| Provider schema searched for code scanning                             | no resource or data source for code scanning or default setup                             |
+| `GET .../code-scanning/default-setup`, both repositories               | `holon-agentic-coder` matches the declaration; this repository reads `not-configured`     |
 
 ## Alternatives rejected
 
@@ -113,4 +126,5 @@ Each run reads every managed object to import it: a handful of API calls, the co
 
 A second repository, which argues for a module and a locked backend. A ruleset data source in the provider, which
 replaces the lookup. A managed resource with no importer. OpenTofu implementing `deletion_protection` on `removed`
-blocks, which would make populated state safe.
+blocks, which would make populated state safe. A provider release adding a code scanning default setup resource, which
+moves `terraform/code_scanning.json` into HCL and retires `terraform/residual.py`.
