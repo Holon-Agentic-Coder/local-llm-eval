@@ -1,40 +1,73 @@
 import importlib.util
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 FIXTURES = HERE / "fixtures"
-SPEC = importlib.util.spec_from_file_location("residual", HERE.parent / "residual.py")
+SCRIPT = HERE.parent / "residual.py"
+SPEC = importlib.util.spec_from_file_location("residual", SCRIPT)
 residual = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(residual)
-DECLARED = json.loads(residual.DECLARATION.read_text())
 REPOSITORY = "Holon-Agentic-Coder/local-llm-eval"
-ENDPOINT = f"repos/{REPOSITORY}/code-scanning/default-setup"
+(CODE_SCANNING, _, _), (REPOSITORY_ENDPOINT, SECTION, _) = residual.residuals(REPOSITORY)
+DECLARED = json.loads(residual.CODE_SCANNING.read_text())
+DECLARED_SECURITY = json.loads(residual.SECURITY_AND_ANALYSIS.read_text())
 
 
 class RecordedApi:
-    def __init__(self, fixture):
-        self.live = json.loads((FIXTURES / fixture).read_text())
+    def __init__(self, endpoint, live):
+        self.endpoint = endpoint
+        self.live = live
         self.calls = []
 
     def __call__(self, arguments, payload=None):
         self.calls.append((arguments, payload))
-        return self.live if arguments == [ENDPOINT] else {"run_id": 1, "run_url": "recorded"}
+        return self.live if arguments == [self.endpoint] else {"run_id": 1, "run_url": "recorded"}
+
+
+def recorded(fixture):
+    return json.loads((FIXTURES / fixture).read_text())
 
 
 def writes(api):
     return [call for call in api.calls if "PATCH" in call[0]]
 
 
+def reconcile_code_scanning(fixture, mode):
+    api = RecordedApi(CODE_SCANNING, recorded(fixture))
+    return residual.reconcile(CODE_SCANNING, None, DECLARED, mode, api), api
+
+
+def reconcile_security(live, mode):
+    api = RecordedApi(REPOSITORY_ENDPOINT, live)
+    return residual.reconcile(REPOSITORY_ENDPOINT, SECTION, DECLARED_SECURITY, mode, api), api
+
+
+def run_script(*arguments, repository=REPOSITORY):
+    environment = {key: value for key, value in os.environ.items() if key != "GITHUB_REPOSITORY"}
+    if repository:
+        environment["GITHUB_REPOSITORY"] = repository
+    return subprocess.run(
+        [sys.executable, "-I", str(SCRIPT), *arguments],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=environment,
+    )
+
+
 def test_declaration_matches_the_reference_repository():
-    api = RecordedApi("default_setup_configured.json")
-    assert residual.reconcile(REPOSITORY, DECLARED, "plan", api) == residual.NO_DRIFT
+    result, api = reconcile_code_scanning("default_setup_configured.json", "plan")
+    assert result == residual.NO_DRIFT
     assert writes(api) == []
 
 
 def test_unconfigured_repository_is_drift_in_plan_mode_without_writing(capsys):
-    api = RecordedApi("default_setup_not_configured.json")
-    assert residual.reconcile(REPOSITORY, DECLARED, "plan", api) == residual.DRIFT
+    result, api = reconcile_code_scanning("default_setup_not_configured.json", "plan")
+    assert result == residual.DRIFT
     assert writes(api) == []
     output = capsys.readouterr().out
     assert 'state: "not-configured" -> "configured"' in output
@@ -42,14 +75,14 @@ def test_unconfigured_repository_is_drift_in_plan_mode_without_writing(capsys):
 
 
 def test_apply_mode_patches_the_declaration_once_on_drift():
-    api = RecordedApi("default_setup_not_configured.json")
-    assert residual.reconcile(REPOSITORY, DECLARED, "apply", api) == residual.NO_DRIFT
-    assert writes(api) == [(["--method", "PATCH", ENDPOINT, "--input", "-"], DECLARED)]
+    result, api = reconcile_code_scanning("default_setup_not_configured.json", "apply")
+    assert result == residual.NO_DRIFT
+    assert writes(api) == [(["--method", "PATCH", CODE_SCANNING, "--input", "-"], DECLARED)]
 
 
 def test_apply_mode_without_drift_writes_nothing():
-    api = RecordedApi("default_setup_configured.json")
-    assert residual.reconcile(REPOSITORY, DECLARED, "apply", api) == residual.NO_DRIFT
+    result, api = reconcile_code_scanning("default_setup_configured.json", "apply")
+    assert result == residual.NO_DRIFT
     assert writes(api) == []
 
 
@@ -58,12 +91,63 @@ def test_language_order_is_not_drift():
     assert residual.differences(DECLARED, live) == []
 
 
+def test_disabled_non_provider_patterns_are_drift_in_plan_mode_without_writing(capsys):
+    result, api = reconcile_security(recorded("repository_security_disabled.json"), "plan")
+    assert result == residual.DRIFT
+    assert writes(api) == []
+    output = capsys.readouterr().out
+    assert 'secret_scanning_non_provider_patterns: {"status": "disabled"} -> {"status": "enabled"}' in output
+
+
+def test_apply_mode_patches_only_the_declared_security_fields():
+    result, api = reconcile_security(recorded("repository_security_disabled.json"), "apply")
+    assert result == residual.NO_DRIFT
+    assert writes(api) == [
+        (["--method", "PATCH", REPOSITORY_ENDPOINT, "--input", "-"], {"security_and_analysis": DECLARED_SECURITY})
+    ]
+
+
+def test_enabled_non_provider_patterns_are_not_drift():
+    live = recorded("repository_security_disabled.json")
+    live["security_and_analysis"].update(DECLARED_SECURITY)
+    result, api = reconcile_security(live, "apply")
+    assert result == residual.NO_DRIFT
+    assert writes(api) == []
+
+
+def test_security_section_hidden_from_the_token_fails_instead_of_reading_as_drift():
+    try:
+        reconcile_security({"full_name": REPOSITORY}, "plan")
+    except residual.ApiFailure as error:
+        assert "Administration read" in str(error)
+        return
+    raise AssertionError("a response without security_and_analysis must fail the run")
+
+
 def test_api_failure_propagates():
     def failing(arguments, payload=None):
         raise residual.ApiFailure("HTTP 403")
 
     try:
-        residual.reconcile(REPOSITORY, DECLARED, "plan", failing)
+        residual.reconcile(CODE_SCANNING, None, DECLARED, "plan", failing)
     except residual.ApiFailure:
         return
     raise AssertionError("an API failure must not read as no drift")
+
+
+def test_missing_repository_fails_before_any_read():
+    result = run_script("plan", repository="")
+    assert result.returncode == residual.FAILED
+    assert "usage:" in result.stderr
+
+
+def test_unknown_mode_fails_before_any_read():
+    result = run_script("destroy")
+    assert result.returncode == residual.FAILED
+    assert "usage:" in result.stderr
+
+
+def test_extra_argument_fails_before_any_read():
+    result = run_script("plan", "apply")
+    assert result.returncode == residual.FAILED
+    assert "usage:" in result.stderr

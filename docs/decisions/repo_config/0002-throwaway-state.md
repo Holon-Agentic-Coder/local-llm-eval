@@ -23,6 +23,7 @@ through an `import` block:
 | `github_issue_labels.this`                           | `local-llm-eval`                                      |
 | `github_repository_vulnerability_alerts.this`        | `local-llm-eval`                                      |
 | `github_repository_dependabot_security_updates.this` | `local-llm-eval`                                      |
+| `github_branch_default.this`                         | `local-llm-eval`                                      |
 | `github_repository_ruleset.main`                     | `local-llm-eval:<numeric id>`, from `main_ruleset_id` |
 
 The ruleset id exists only once the ruleset is created, and `integrations/github` 6.13.0 has no ruleset data source. The
@@ -66,7 +67,7 @@ approves, and add the environment secret `REPO_CONFIG_TOKEN`: a fine-grained per
 installation token for this repository with **Administration** and **Issues** read/write. A dispatch before that step
 creates the environment with no reviewer, and the run fails on the missing secret before planning.
 
-## CodeQL default setup outside the provider
+## What the provider cannot reconcile
 
 Decided by: Thomas Han, maintainer, 2026-12-01.
 
@@ -74,28 +75,37 @@ Code scanning uses CodeQL default setup matching `holon-agentic-coder`: configur
 query suite `default`, threat model `remote`, standard runners. `integrations/github` 6.13.0 has no resource for
 default setup, so `terraform/residual.py` reconciles it through the API from `terraform/code_scanning.json` in the same
 run, plan before apply; how is in
-[Repository configuration](../../knowledge/repo_config.md#residual-codeql-default-setup). It needs no state either:
-every run reads the live setup and compares.
+[Repository configuration](../../knowledge/repo_config.md#residual-what-the-provider-cannot-reconcile). It needs no
+state either: every run reads the live setup and compares.
+
+Secret scanning non-provider patterns, which issue #14 requires enabled, are the same script's second declaration,
+`terraform/security_and_analysis.json`. Provider 6.13.0 lists `secret_scanning_non_provider_patterns` in the
+`github_repository` schema, but `calculateSecurityAndAnalysis` never sends it and `flattenSecurityAndAnalysis` never
+reads it back. Declared in HCL it would never enable, and every empty-state plan, including the one after an apply,
+would plan `github_repository.this` as an update, so the gate would never report no drift. `PATCH /repos/{owner}/{repo}`
+accepts it under `security_and_analysis`, so the script reconciles it there.
 
 ## Evidence
 
 OpenTofu 1.13.10 and `integrations/github` 6.13.0, against this repository and its live `main` ruleset `28456589`, with
 only `plan`, `show` and `validate`, measured 2026-12-01:
 
-| Check                                                                  | Result                                                                                    |
-| :--------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
-| Empty-state plan of the declaration                                    | `Plan: 5 to import, 0 to add, 2 to change, 0 to destroy`; the ruleset import is a `no-op` |
-| A second empty-state plan                                              | `resource_changes` identical to the first                                                 |
-| A copy declaring the live values                                       | `Plan: 5 to import, 0 to add, 0 to change, 0 to destroy`, every action `no-op`            |
-| The same copy with `-detailed-exitcode`                                | exit `2`                                                                                  |
-| `main_ruleset_id` empty, as with no `main` ruleset                     | `Plan: 4 to import, 1 to add, 2 to change, 0 to destroy`: the ruleset plans a create      |
-| `main_ruleset_id` set to an id that does not exist                     | import reads `GET .../rulesets/123`, gets `404` and the plan fails; nothing is created    |
-| `main_ruleset_id` set to `1,2`, as with two rulesets named `main`      | the variable validation fails the plan                                                    |
-| The repository block and its `import` deleted, references made literal | `Plan: 4 to import, 0 to add, 1 to change, 0 to destroy`: no destroy                      |
-| The label set's `import` block deleted                                 | the label set plans as a create with `before` null; the gate checks the live list         |
-| Importers read in the provider source                                  | labels, alerts and dependabot take the repository name; the ruleset takes `<repo>:<id>`   |
-| Provider schema searched for code scanning                             | no resource or data source for code scanning or default setup                             |
-| `GET .../code-scanning/default-setup`, both repositories               | `holon-agentic-coder` matches the declaration; this repository reads `not-configured`     |
+| Check                                                                  | Result                                                                                                      |
+| :--------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| Empty-state plan of the declaration                                    | `Plan: 6 to import, 0 to add, 2 to change, 0 to destroy`; the ruleset import is a `no-op`                   |
+| A second empty-state plan                                              | `resource_changes` identical to the first                                                                   |
+| A copy declaring the live values                                       | `Plan: 6 to import, 0 to add, 0 to change, 0 to destroy`, every action `no-op`                              |
+| The same copy with `-detailed-exitcode`                                | exit `2`                                                                                                    |
+| `main_ruleset_id` empty, as with no `main` ruleset                     | `Plan: 5 to import, 1 to add, 2 to change, 0 to destroy`: the ruleset plans a create                        |
+| `main_ruleset_id` set to an id that does not exist                     | import reads `GET .../rulesets/123`, gets `404` and the plan fails; nothing is created                      |
+| `main_ruleset_id` set to `1,2`, as with two rulesets named `main`      | the variable validation fails the plan                                                                      |
+| The repository block and its `import` deleted, references made literal | `Plan: 5 to import, 0 to add, 1 to change, 0 to destroy`: no destroy                                        |
+| The label set's `import` block deleted                                 | the label set plans as a create with `before` null; the gate checks the live list                           |
+| Importers read in the provider source                                  | labels, alerts, dependabot and the default branch take the repository name; the ruleset takes `<repo>:<id>` |
+| Provider source searched for `secret_scanning_non_provider_patterns`   | a schema entry only: neither sent on apply nor read back                                                    |
+| Provider schema searched for code scanning                             | no resource or data source for code scanning or default setup                                               |
+| `GET .../code-scanning/default-setup`, both repositories               | `holon-agentic-coder` matches the declaration; this repository reads `not-configured`                       |
+| `GET /repos/{owner}/{repo}`, both repositories                         | `secret_scanning_non_provider_patterns` reads `disabled`                                                    |
 
 ## Alternatives rejected
 
@@ -127,4 +137,6 @@ Each run reads every managed object to import it: a handful of API calls, the co
 A second repository, which argues for a module and a locked backend. A ruleset data source in the provider, which
 replaces the lookup. A managed resource with no importer. OpenTofu implementing `deletion_protection` on `removed`
 blocks, which would make populated state safe. A provider release adding a code scanning default setup resource, which
-moves `terraform/code_scanning.json` into HCL and retires `terraform/residual.py`.
+moves `terraform/code_scanning.json` into HCL. A provider release that sends and reads
+`secret_scanning_non_provider_patterns`, which moves `terraform/security_and_analysis.json` back into `repo.tf`. The
+script retires when both have moved.

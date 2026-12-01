@@ -60,6 +60,14 @@ def test_ruleset_update_is_rejected():
     assert "github_repository_ruleset.main: the provider cannot declare code_quality" in result.stderr
 
 
+def test_label_dropped_from_the_imported_set_is_rejected_without_the_live_list_naming_it(tmp_path):
+    live_labels = tmp_path / "live_labels.txt"
+    live_labels.write_text(LIVE_LABELS.read_text().replace("wontfix\n", ""))
+    result = run_gate(FIXTURES / "plan_label_removed.json", live_labels)
+    assert result.returncode == REJECTED
+    assert "undeclared labels would be deleted: wontfix" in result.stderr
+
+
 def test_named_label_deletion_is_allowed():
     result = run_gate(FIXTURES / "plan_label_removed.json", LIVE_LABELS, allow="wontfix")
     assert result.returncode == PASSED_WITH_DRIFT, result.stderr
@@ -89,3 +97,21 @@ def test_plan_without_resource_changes_is_rejected(tmp_path):
     plan = tmp_path / "plan.json"
     plan.write_text('{"format_version": "1.2"}')
     assert run_gate(plan, LIVE_LABELS).returncode == REJECTED
+
+
+def test_unreadable_live_label_list_is_rejected(tmp_path):
+    result = run_gate(FIXTURES / "plan_no_drift.json", tmp_path / "missing.txt")
+    assert result.returncode == REJECTED
+    assert "live label list" in result.stderr
+
+
+def test_missing_plan_argument_is_rejected():
+    result = run_gate()
+    assert result.returncode == REJECTED
+    assert "usage:" in result.stderr
+
+
+def test_extra_argument_is_rejected():
+    result = run_gate(FIXTURES / "plan_no_drift.json", LIVE_LABELS, LIVE_LABELS)
+    assert result.returncode == REJECTED
+    assert "usage:" in result.stderr

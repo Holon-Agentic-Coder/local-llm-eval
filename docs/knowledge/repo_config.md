@@ -1,35 +1,40 @@
 # Repository configuration in OpenTofu
 
 Repository settings, topics, labels, the `main` ruleset and security analysis are declared in `terraform/` and
-reconciled by OpenTofu; CodeQL default setup, which the provider cannot declare, is reconciled by
-[a residual script](#residual-codeql-default-setup). The decision behind it, the people who made it, and the options
-rejected are in [Decision 0001](../decisions/repo_config/0001-opentofu-repository-configuration.md); state handling is
-in [Decision 0002](../decisions/repo_config/0002-throwaway-state.md).
+reconciled by OpenTofu; CodeQL default setup and secret scanning non-provider patterns, which the provider cannot
+reconcile, are reconciled by [a residual script](#residual-what-the-provider-cannot-reconcile). The decision behind it,
+the people who made it, and the options rejected are in
+[Decision 0001](../decisions/repo_config/0001-opentofu-repository-configuration.md); state handling is in
+[Decision 0002](../decisions/repo_config/0002-throwaway-state.md).
 
 ## Layout
 
-| Path                                | What it holds                                                                                         |
-| :---------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `terraform/versions.tf`             | Version constraints and the `integrations/github` provider                                            |
-| `terraform/repo.tf`                 | Repository settings, topics, merge methods, `security_and_analysis`, vulnerability alerts, dependabot |
-| `terraform/labels.tf`               | The authoritative label set                                                                           |
-| `terraform/ruleset.tf`              | The `main` branch ruleset                                                                             |
-| `terraform/plan_gate.py`            | Rejects a plan that would destroy, replace, rename, or silently delete                                |
-| `terraform/code_scanning.json`      | The declared CodeQL default setup                                                                     |
-| `terraform/residual.py`             | Reconciles that declaration through the API: plan reports drift, apply writes it                      |
-| `.terraform-version`                | The one OpenTofu version this repository is maintained against                                        |
-| `.github/workflows/repo-config.yml` | Manually dispatched build: plan, gate, residual plan, apply, residual apply                           |
-| `LICENSE`                           | Apache-2.0                                                                                            |
+| Path                                   | What it holds                                                                                         |
+| :------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| `terraform/versions.tf`                | Version constraints and the `integrations/github` provider                                            |
+| `terraform/repo.tf`                    | Repository settings, topics, merge methods, `security_and_analysis`, vulnerability alerts, dependabot |
+| `terraform/labels.tf`                  | The authoritative label set                                                                           |
+| `terraform/ruleset.tf`                 | The `main` branch ruleset                                                                             |
+| `terraform/plan_gate.py`               | Rejects a plan that would destroy, replace, rename, or silently delete                                |
+| `terraform/code_scanning.json`         | The declared CodeQL default setup                                                                     |
+| `terraform/security_and_analysis.json` | The declared `security_and_analysis` fields the provider never sends                                  |
+| `terraform/residual.py`                | Reconciles those two declarations through the API: plan reports drift, apply writes it                |
+| `.terraform-version`                   | The one OpenTofu version this repository is maintained against                                        |
+| `.github/workflows/repo-config.yml`    | Manually dispatched build: plan, gate, residual plan, apply, residual apply                           |
+| `LICENSE`                              | Apache-2.0                                                                                            |
 
 ## Commands
 
 ```bash
 brew install opentofu                 # or verify the release archive against its SHA256SUMS
 tofu -chdir=terraform fmt
+tofu -chdir=terraform init -input=false -lockfile=readonly
 tofu -chdir=terraform validate
 rm -f terraform/terraform.tfstate terraform/terraform.tfstate.backup
-export TF_VAR_main_ruleset_id="$(gh api --paginate repos/Holon-Agentic-Coder/local-llm-eval/rulesets \
+set -o pipefail
+main_ruleset_id="$(gh api --paginate repos/Holon-Agentic-Coder/local-llm-eval/rulesets \
   --jq '.[] | select(.source_type == "Repository" and .name == "main") | .id' | paste -sd, -)"
+export TF_VAR_main_ruleset_id="${main_ruleset_id:?no main ruleset id: stop here, do not plan}"
 tofu -chdir=terraform plan -out=plan.tfplan
 tofu -chdir=terraform show -json plan.tfplan > terraform/plan.json
 gh api --paginate repos/Holon-Agentic-Coder/local-llm-eval/labels --jq '.[].name' > terraform/live_labels.txt
@@ -40,7 +45,9 @@ GITHUB_REPOSITORY=Holon-Agentic-Coder/local-llm-eval python3 terraform/residual.
 ```
 
 Every plan starts from empty state and adopts by import, so its summary always lists imports and its exit code is not a
-drift signal; the gate's exit code is. Why, and what that costs, is in
+drift signal; the gate's exit code is. Plan only after the `export` line succeeds: an empty or unset
+`TF_VAR_main_ruleset_id` plans the `main` ruleset as a create, the gate passes a create, and `apply` would add a second
+ruleset without the out-of-band `code_quality` rule. Why, and what that costs, is in
 [Decision 0002](../decisions/repo_config/0002-throwaway-state.md).
 
 Applying is dispatched by hand from the **Actions** tab, run `repo-config`. It plans, runs the gate, and then applies in
@@ -55,12 +62,14 @@ permissions and the reasons are in
 workflow's own `GITHUB_TOKEN` only reads the `main` ruleset id and the live label list. A run without the secret fails
 before planning.
 
-## Residual: CodeQL default setup
+## Residual: what the provider cannot reconcile
 
-Provider 6.13.0 has no resource or data source for code scanning default setup, so `terraform/residual.py` reconciles
-it outside OpenTofu; why, and when it moves into HCL, is in
-[Decision 0002](../decisions/repo_config/0002-throwaway-state.md#codeql-default-setup-outside-the-provider). It owns
-code scanning default setup only: the `code_quality` ruleset rule stays guarded by the plan gate.
+`terraform/residual.py` reconciles, outside OpenTofu, the two settings provider 6.13.0 cannot: code scanning default
+setup, which has no resource or data source, and `security_and_analysis.secret_scanning_non_provider_patterns`, which
+`github_repository` accepts in its schema but neither sends on apply nor reads back, so declared in HCL it never
+enables and plans an update on every run. Why, and when each moves into HCL, is in
+[Decision 0002](../decisions/repo_config/0002-throwaway-state.md#what-the-provider-cannot-reconcile). The `code_quality`
+ruleset rule is not the script's: it stays guarded by the plan gate.
 
 The declaration is `terraform/code_scanning.json`, the one place it is kept: `state`, `languages`, `query_suite`,
 `threat_model` and `runner_type`, the fields `PATCH /repos/{owner}/{repo}/code-scanning/default-setup` accepts that
@@ -69,8 +78,15 @@ The declaration is `terraform/code_scanning.json`, the one place it is kept: `st
 (`languages` ignoring order), and prints every difference. `plan`, the default, never writes and exits `0` without
 drift, `2` with drift and `1` when the read fails. `apply` reads again and sends the declaration as one `PATCH` only
 when something differs. Both need **Administration** on the token: read for `plan`, write for `apply`.
-`terraform/tests/test_residual.py` runs it against `GET` responses recorded from both repositories, with the same
-`uvx pytest` command as the gate's tests.
+
+The second declaration is `terraform/security_and_analysis.json`, the one place it is kept: each field is compared with
+the same field of `security_and_analysis` in `GET /repos/{owner}/{repo}`, and `apply` sends the declaration as
+`PATCH /repos/{owner}/{repo}` with only `security_and_analysis` in the body. A token without **Administration** read
+gets no `security_and_analysis` in that response, and the script fails rather than reporting drift. The residual apply
+runs after `tofu apply`, which enables `secret_scanning` first.
+
+The script exits with the worst of the two results. `terraform/tests/test_residual.py` runs it against `GET` responses
+recorded from both repositories, with the same `uvx pytest` command as the gate's tests.
 
 In the workflow the residual plan runs after the plan gate, with `REPO_CONFIG_TOKEN` as `GH_TOKEN`, on every run. The
 two drift signals are independent: `tofu apply` runs on the gate's drift and the residual apply on the residual plan's,
@@ -150,14 +166,15 @@ that looks for a boolean finds none and leaves `main` deletable while reading as
 
 ## Coverage
 
-| Scope                                                                                                                                                | Status                                                                     |
-| :--------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
-| Settings, topics, merge methods and commit message templates, labels, ruleset, secret scanning and push protection, dependabot, vulnerability alerts | Declared here                                                              |
-| CodeQL default setup                                                                                                                                 | Declared in `terraform/code_scanning.json`, reconciled by `residual.py`    |
-| `secret_scanning_validity_checks`                                                                                                                    | Not expressible: no such block in the provider schema                      |
-| `code_quality` ruleset rule                                                                                                                          | Not expressible: no such block in the provider schema                      |
-| The Projects v2 board                                                                                                                                | Out of scope, see issue #15                                                |
-| Archive/unarchive                                                                                                                                    | Never reconciled: destroying repository state is not the same as archiving |
+| Scope                                                                                                                                                | Status                                                                                                                                |
+| :--------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| Settings, topics, merge methods and commit message templates, labels, ruleset, secret scanning and push protection, dependabot, vulnerability alerts | Declared here                                                                                                                         |
+| CodeQL default setup                                                                                                                                 | Declared in `terraform/code_scanning.json`, reconciled by `residual.py`                                                               |
+| `secret_scanning_non_provider_patterns`                                                                                                              | Declared in `terraform/security_and_analysis.json`, reconciled by `residual.py`: in the provider schema, but never sent or read       |
+| `secret_scanning_validity_checks`                                                                                                                    | Not expressible: no such block in the provider schema                                                                                 |
+| `code_quality` ruleset rule                                                                                                                          | Not expressible: no such block in the provider schema                                                                                 |
+| The Projects v2 board                                                                                                                                | Out of scope, see issue #15                                                                                                           |
+| Archive/unarchive                                                                                                                                    | `archived = false` is declared, so an archived repository plans an update and `apply` unarchives it; `archive_on_destroy` is not used |
 
 ## State
 

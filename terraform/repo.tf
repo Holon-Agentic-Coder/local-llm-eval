@@ -8,7 +8,6 @@ resource "github_repository" "this" {
   description  = "Benchmark suite for LLM inference and serving on consumer-grade Apple silicon"
   homepage_url = "https://github.com/Holon-Agentic-Coder/local-llm-eval"
 
-  default_branch  = "main"
   visibility      = "public"
   has_discussions = false
   has_issues      = true
@@ -40,10 +39,6 @@ resource "github_repository" "this" {
     secret_scanning_push_protection {
       status = "enabled"
     }
-
-    secret_scanning_non_provider_patterns {
-      status = "enabled"
-    }
   }
 
   # why: blocks a replacement. Removing this block plans no destroy at all, because every run starts from empty state.
@@ -70,4 +65,14 @@ import {
 resource "github_repository_dependabot_security_updates" "this" {
   repository = github_repository.this.name
   enabled    = true
+}
+
+import {
+  id = "local-llm-eval"
+  to = github_branch_default.this
+}
+
+resource "github_branch_default" "this" {
+  repository = github_repository.this.name
+  branch     = "main"
 }
