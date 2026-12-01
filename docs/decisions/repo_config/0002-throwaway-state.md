@@ -78,12 +78,15 @@ run, plan before apply; how is in
 [Repository configuration](../../knowledge/repo_config.md#residual-what-the-provider-cannot-reconcile). It needs no
 state either: every run reads the live setup and compares.
 
-Secret scanning non-provider patterns, which issue #14 requires enabled, are the same script's second declaration,
+Secret scanning non-provider patterns, which issue #14 lists in scope, are the same script's second declaration,
 `terraform/security_and_analysis.json`. Provider 6.13.0 lists `secret_scanning_non_provider_patterns` in the
 `github_repository` schema, but `calculateSecurityAndAnalysis` never sends it and `flattenSecurityAndAnalysis` never
 reads it back. Declared in HCL it would never enable, and every empty-state plan, including the one after an apply,
 would plan `github_repository.this` as an update, so the gate would never report no drift. `PATCH /repos/{owner}/{repo}`
-accepts it under `security_and_analysis`, so the script reconciles it there.
+accepts it under `security_and_analysis`, so the script reconciles it there. GitHub answers `200` to enabling it on this
+repository and leaves it `disabled` (issue #17), so the declaration is `disabled`, which still reports drift if it is
+switched on by hand; an apply would switch it back off, so if enabling it ever holds, declare `enabled` instead of
+approving that apply.
 
 ## Evidence
 
