@@ -200,8 +200,11 @@ def read(api, owner, number, declaration):
         "projectV2",
         "items",
     )
-    project["issues"] = paged(api, ISSUES, {"owner": owner, "repository": items["repository"]}, "repository", "issues")
-    project["owner"] = owner
+    repository_owner = declaration["owner"]
+    project["issues"] = paged(
+        api, ISSUES, {"owner": repository_owner, "repository": items["repository"]}, "repository", "issues"
+    )
+    project["repository_owner"] = repository_owner
     return project
 
 
@@ -370,11 +373,12 @@ def view_changes(declaration, live):
 
 
 def repository_changes(declaration, live):
-    linked = {node["name"] for node in live["repositories"]["nodes"] if node["owner"]["login"] == live["owner"]}
+    owner = live["repository_owner"]
+    linked = {node["name"] for node in live["repositories"]["nodes"] if node["owner"]["login"] == owner}
     linked_elsewhere = [
         f"{node['owner']['login']}/{node['name']}"
         for node in live["repositories"]["nodes"]
-        if node["owner"]["login"] != live["owner"]
+        if node["owner"]["login"] != live["repository_owner"]
     ]
     changes = []
     for repository in declaration["repositories"]:
@@ -382,11 +386,11 @@ def repository_changes(declaration, live):
             continue
 
         def write(api, repository=repository):
-            found = dig(api(REPOSITORY, {"owner": live["owner"], "repository": repository}), "repository")
+            found = dig(api(REPOSITORY, {"owner": live["repository_owner"], "repository": repository}), "repository")
             api(LINK_REPOSITORY, {"input": {"projectId": live["id"], "repositoryId": found["id"]}})
 
-        changes.append(Change(f"repository {live['owner']}/{repository}", "not linked -> link", write))
-    undeclared = sorted(f"{live['owner']}/{name}" for name in linked - set(declaration["repositories"]))
+        changes.append(Change(f"repository {live['repository_owner']}/{repository}", "not linked -> link", write))
+    undeclared = sorted(f"{live['repository_owner']}/{name}" for name in linked - set(declaration["repositories"]))
     changes.extend(Change(f"repository {name}", NEVER_REMOVED, None) for name in undeclared + linked_elsewhere)
     return changes
 
@@ -429,7 +433,7 @@ def item_changes(declaration, live):
         item["content"]["id"]: item
         for item in live["items"]
         if (item.get("content") or {}).get("repository")
-        == {"name": policy["repository"], "owner": {"login": live["owner"]}}
+        == {"name": policy["repository"], "owner": {"login": live["repository_owner"]}}
     }
     status = policy["status_field"]
     default = policy["default_status"]

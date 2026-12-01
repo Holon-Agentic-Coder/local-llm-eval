@@ -344,6 +344,15 @@ def test_two_projects_with_the_declared_title_fail_the_run():
     raise AssertionError("an ambiguous title must not pick a project")
 
 
+def test_a_board_under_another_owner_still_reads_issues_and_links_from_the_declared_owner():
+    api = RecordedApi()
+    reconcile.reconcile(DECLARATION, "plan", "scratch-owner", api)
+    board_reads = [variables["owner"] for name, variables in api.calls if name in ("Owner", "Board", "Items")]
+    issue_reads = [variables["owner"] for name, variables in api.calls if name == "Issues"]
+    assert board_reads and set(board_reads) == {"scratch-owner"}
+    assert issue_reads and set(issue_reads) == {OWNER}
+
+
 def test_items_are_read_across_pages():
     live = recorded()
     first, second = copy.deepcopy(live["Items"]), copy.deepcopy(live["Items"])
