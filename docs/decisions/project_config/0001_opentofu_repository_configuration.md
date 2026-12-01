@@ -133,6 +133,7 @@ records it.
 | 2026-12-01 | State handling superseded by decision 0002                                                                                | Thomas Han |
 | 2026-12-01 | The hand-created `main` ruleset is adopted, admin bypass kept, updates refused; token behind `repo-config`; see 0002      | Thomas Han |
 | 2026-12-01 | CodeQL default setup matches `holon-agentic-coder`, reconciled by a residual script outside the provider; see 0002        | Thomas Han |
+| 2026-12-01 | `secret_scanning_validity_checks` is not managed and documented as not working through the provider; see 0004             | Thomas Han |
 
 ## Triggers to revisit
 
