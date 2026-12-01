@@ -24,7 +24,7 @@ does not reconcile it.
 **Reconciling it in `residual.py`**, as `secret_scanning_non_provider_patterns` is. It would close the gap without the
 provider. Not pursued: the maintainer ruled in issue #22 that it will not be reconciled here.
 
-**Reporting it upstream.** Not pursued; the maintainer follows the related `code_quality` request in
+**Reporting it upstream.** Not pursued; the maintainer follows the `code_quality` request in
 [integrations/terraform-provider-github#3664](https://github.com/integrations/terraform-provider-github/issues/3664)
 instead.
 
@@ -32,7 +32,8 @@ instead.
 
 A change to validity checks in the web UI is invisible to every plan here: nothing declares or compares the setting, so
 nothing reports drift on it. Decision 0001's "not yet covered" list keeps its entry, and this record changes its status
-from "not yet covered" to "not managed".
+from "not yet covered" to "not managed". The coverage status is kept in
+[Repository configuration](../../knowledge/repo_config.md#coverage).
 
 ## Triggers to revisit
 
