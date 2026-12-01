@@ -70,16 +70,16 @@ stop a replacement, and the real protection is the plan-time gate.
 
 **A typo in `name` renames the live repository.** `name` has no `ForceNew`, so a rename plans as `1 to change`.
 
-`terraform/plan_gate.py` is the gate. It reads `tofu plan -json` and rejects any plan that destroys or replaces
+`terraform/plan_gate.py` is the gate. It reads `tofu show -json` of the saved plan, with the live label list beside it
+because a plan from empty state cannot show a label deletion, and rejects any plan that destroys or replaces
 `github_repository.*`, changes its `name`, deletes the `main` ruleset, or removes a label that the run has not
 explicitly named as prunable, and the workflow refuses to apply when it rejects. It stopped being advisory when apply
 moved into the pipeline: with no human reading every plan before it executes, `0 to destroy` is not a safe signal on
 this provider and nothing else stands between a merged typo and a write.
 
-## What stays scripted
+## What is not yet covered
 
-`tofu validate` rejects two properties that `#14` requires, so a residual script keeps three jobs until they are
-upstreamed:
+`tofu validate` rejects two properties that `#14` requires, and nothing in this repository covers them yet:
 
 | Property                          | Provider response                                                                                                    |
 | :-------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
@@ -90,12 +90,12 @@ upstreamed:
 ## Alternatives rejected
 
 **A stateless reconciler over `gh api`.** Rejected after measurement, having been chosen before it. It covers the two
-settings the provider cannot, which is why a descendant of it survives, and its `plan`-exits-non-zero contract is
-retained by the provider natively. What decided against it: 350 lines of hand-written comparison code maintained
-forever, no adoption story for objects that already exist, drift invisible on any property its author did not think to
-query — which is exactly how the merge-method settings were missed for the whole life of that design — and no plan
-graph, so nothing catches a destructive write before it happens. Kept in reserve: if the provider is ever abandoned, the
-migration back is a script with the same declaration behind it, not a redesign.
+settings the provider cannot, and its `plan`-exits-non-zero contract is retained by the provider natively. What decided
+against it: 350 lines of hand-written comparison code maintained forever, no adoption story for objects that already
+exist, drift invisible on any property its author did not think to query — which is exactly how the merge-method
+settings were missed for the whole life of that design — and no plan graph, so nothing catches a destructive write
+before it happens. Kept in reserve: if the provider is ever abandoned, the migration back is a script with the same
+declaration behind it, not a redesign.
 
 **Terraform rather than OpenTofu.** Stronger on one axis, because `deletion_protection` exists there and not here, and
 the plan-time gate is its mitigation instead. Rejected on licence: BUSL-1.1 since 1.6 against a repository whose new
@@ -123,9 +123,9 @@ the pipeline has no other trigger, `plan_only` defaults to `true` so an accident
 The cost is real and is accepted: `apply` no longer requires reading a plan in a terminal, so a maintainer who
 dispatches a run without opening the summary has approved a write they did not read.
 
-The workflow asks for `administration: write` and `issues: write` on the default token. Whether that token can write
-repository settings and rulesets is **unverified until the first dispatch**; a repository access token is the fallback
-and needs no change to the steps.
+The default workflow token cannot be granted administration, so the provider reads the repository secret
+`REPO_CONFIG_TOKEN`, a token with Administration and Issues read/write; the requirement is stated in
+[repo_config.md](../../knowledge/repo_config.md#commands).
 
 ## Revisions
 
@@ -138,4 +138,4 @@ and needs no change to the steps.
 
 A second repository needing this ruleset, which argues for a module and a locked backend. A Projects v2 provider
 appearing, which folds #15 into this declaration as re-plumbing rather than a rewrite. Or the provider upstreaming
-`secret_scanning_validity_checks` and `code_quality`, which retires the residual script.
+`secret_scanning_validity_checks` and `code_quality`, which closes the gap that is not yet covered.

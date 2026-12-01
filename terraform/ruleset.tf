@@ -17,8 +17,8 @@ resource "github_repository_ruleset" "main" {
     bypass_mode = "always"
   }
 
-  # why: deletion = true enables the branch-deletion rule, which is what protects main. The ruleset API export spells
-  # the same rule the other way round, so translating an export by hand inverts the protection.
+  # why: deletion = true enables the branch-deletion rule, which is what protects main. The ruleset API export lists
+  # that rule only as {"type": "deletion"}, so a hand translation that looks for a boolean can drop it.
   rules {
     deletion                = true
     non_fast_forward        = true

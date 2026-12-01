@@ -1,0 +1,14 @@
+benchmark-design
+bug
+documentation
+duplicate
+engine-integration
+enhancement
+epic
+good first issue
+help wanted
+invalid
+needs-decision
+project-setup
+question
+wontfix

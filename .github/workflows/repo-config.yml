@@ -23,8 +23,7 @@ on:
 
 permissions:
   contents: read
-  administration: write
-  issues: write
+  issues: read
 
 concurrency:
   group: repo-config
@@ -43,13 +42,13 @@ jobs:
 
       - uses: opentofu/setup-opentofu@v1
         with:
-          tofu_version_file: ../.terraform-version
+          tofu_version_file: .terraform-version
 
       - name: Format check
         run: tofu fmt -check -diff
 
       - name: Validate
-        run: tofu init -input=false -no-color && tofu validate -no-color
+        run: tofu init -input=false -lockfile=readonly -no-color && tofu validate -no-color
 
       - name: Restore state
         uses: actions/download-artifact@v4
@@ -60,8 +59,13 @@ jobs:
 
       - name: Plan
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.REPO_CONFIG_TOKEN }}
+          REASON: ${{ inputs.reason }}
         run: |
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo "::error::secret REPO_CONFIG_TOKEN is not set"
+            exit 1
+          fi
           set +e
           tofu plan -no-color -detailed-exitcode -out=plan.tfplan > plan.txt 2>&1
           plan_exit=$?
@@ -70,7 +74,7 @@ jobs:
           {
             echo "## OpenTofu plan"
             echo ""
-            echo "Requested by ${{ github.actor }}: ${{ inputs.reason }}"
+            echo "Requested by $GITHUB_ACTOR: $REASON"
             echo ""
             echo '```'
             cat plan.txt
@@ -86,14 +90,16 @@ jobs:
       - name: Plan gate
         env:
           ALLOW_LABEL_DELETIONS: ${{ inputs.allow_label_deletions }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           tofu show -json plan.tfplan > plan.json
-          python3 plan_gate.py plan.json
+          gh api --paginate "repos/$GITHUB_REPOSITORY/labels" --jq '.[].name' > live_labels.txt
+          python3 plan_gate.py plan.json live_labels.txt
 
       - name: Apply
         if: inputs.plan_only == 'false' && env.plan_exit == '2'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.REPO_CONFIG_TOKEN }}
         run: tofu apply -no-color plan.tfplan
 
       - name: Record apply result
