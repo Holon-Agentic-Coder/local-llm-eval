@@ -111,7 +111,10 @@ cannot write organisation projects. A classic token needs the `project` and `rep
 
 A step before the board plan probes whether the workflow's own `GITHUB_TOKEN` can read organisation project 1, with
 three read-only queries (the project, the organisation's project list, the project's items), and prints each answer and
-exit code in the run summary. It never fails the run.
+exit code in the run summary. It never fails the run. Its answer, from plan-only run 46638001672 on 2026-12-01:
+`GITHUB_TOKEN` reads board 1 by number, items included, but lists none of the organisation's projects (`totalCount: 0`),
+and the reconciler finds the board by title through that list, so the board steps use `BOARD_TOKEN`. The probe stays so
+that every run shows whether that answer still holds, the cue to revisit the separate token.
 
 ## Tests
 
