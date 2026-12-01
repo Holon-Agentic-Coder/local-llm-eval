@@ -83,7 +83,9 @@ Secret scanning non-provider patterns, which issue #14 requires enabled, are the
 `github_repository` schema, but `calculateSecurityAndAnalysis` never sends it and `flattenSecurityAndAnalysis` never
 reads it back. Declared in HCL it would never enable, and every empty-state plan, including the one after an apply,
 would plan `github_repository.this` as an update, so the gate would never report no drift. `PATCH /repos/{owner}/{repo}`
-accepts it under `security_and_analysis`, so the script reconciles it there.
+accepts it under `security_and_analysis`, so the script reconciles it there. GitHub answers `200` to enabling it on this
+repository and leaves it `disabled` (issue #17), so the declaration is `disabled`, which still reports drift if it is
+switched on by hand.
 
 ## Evidence
 
