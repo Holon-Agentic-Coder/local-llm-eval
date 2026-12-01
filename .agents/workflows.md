@@ -18,8 +18,9 @@ Every open issue of this repository has a card on it, and its **Status** column 
 
 A card can skip columns: a story picked up straight from **Backlog** goes to **In progress**, and **Done** can follow
 any column when an issue is closed. A card moves back when the facts change: **In review** returns to **In progress**
-when review asks for changes the author has not yet made, and **Ready** returns to **Backlog** when a new decision
-turns up. Epics follow the same columns and stay **In progress** while any of their stories is open.
+only when the author takes the pull request back for rework outside a review loop (while a loop runs, the card stays in
+**In review**, including through its change requests), and **Ready** returns to **Backlog** when a new decision turns
+up. Epics follow the same columns and stay **In progress** while any of their stories is open.
 
 A card left in an earlier column while its story is further along misreports the board, so a move happens as soon as its
 condition is met. The **In progress** rule is a maintainer decision (Thomas Han, 2026-12-01); the other definitions are
