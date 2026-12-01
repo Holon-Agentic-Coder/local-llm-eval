@@ -4,8 +4,8 @@ Repository settings, topics, labels, the `main` ruleset and security analysis ar
 reconciled by OpenTofu; CodeQL default setup and secret scanning non-provider patterns, which the provider cannot
 reconcile, are reconciled by [a residual script](#residual-what-the-provider-cannot-reconcile). The decision behind it,
 the people who made it, and the options rejected are in
-[Decision 0001](../decisions/project_config/0001_opentofu_repository_configuration.md); state handling is in
-[Decision 0002](../decisions/project_config/0002_throwaway_state.md).
+[project_config decision 0001](../decisions/project_config/0001_opentofu_repository_configuration.md); state handling is
+in [project_config decision 0002](../decisions/project_config/0002_throwaway_state.md).
 
 ## Layout
 
@@ -49,7 +49,7 @@ Every plan starts from empty state and adopts by import, so its summary always l
 drift signal; the gate's exit code is. Plan only after the `export` line succeeds: an empty or unset
 `TF_VAR_main_ruleset_id` plans the `main` ruleset as a create, the gate passes a create, and `apply` would add a second
 ruleset without the out-of-band `code_quality` rule. Why, and what that costs, is in
-[Decision 0002](../decisions/project_config/0002_throwaway_state.md).
+[project_config decision 0002](../decisions/project_config/0002_throwaway_state.md).
 
 Applying is dispatched by hand from the **Actions** tab, run `repo-config`. It plans, runs the gate, and then applies in
 the same run, which is a maintainer decision recorded in
@@ -62,9 +62,9 @@ the merely wrong ones. A run that finds drift still finishes green: the drift sh
 The provider token is the secret `REPO_CONFIG_TOKEN` of the GitHub Environment `repo-config`, so every run, plan-only
 included, waits for the maintainer's approval. Setting the environment up is a one-time manual step; it, the token's
 permissions and the reasons are in
-[Decision 0002](../decisions/project_config/0002_throwaway_state.md#the-main-ruleset-and-the-provider-token). The
-workflow's own `GITHUB_TOKEN` only reads the `main` ruleset id and the live label list. A run without the secret fails
-before planning.
+[project_config decision 0002](../decisions/project_config/0002_throwaway_state.md#the-main-ruleset-and-the-provider-token).
+The workflow's own `GITHUB_TOKEN` only reads the `main` ruleset id and the live label list. A run without the secret
+fails before planning.
 
 ## Residual: what the provider cannot reconcile
 
@@ -72,8 +72,8 @@ before planning.
 setup, which has no resource or data source, and `security_and_analysis.secret_scanning_non_provider_patterns`, which
 `github_repository` accepts in its schema but neither sends on apply nor reads back, so declared in HCL it never enables
 and plans an update on every run. Why, and when each moves into HCL, is in
-[Decision 0002](../decisions/project_config/0002_throwaway_state.md#what-the-provider-cannot-reconcile). The
-`code_quality` ruleset rule is not the script's: it stays guarded by the plan gate.
+[project_config decision 0002](../decisions/project_config/0002_throwaway_state.md#what-the-provider-cannot-reconcile).
+The `code_quality` ruleset rule is not the script's: it stays guarded by the plan gate.
 
 The declaration is `terraform/code_scanning.json`, the one place it is kept: `state`, `languages`, `query_suite`,
 `threat_model` and `runner_type`, the fields `PATCH /repos/{owner}/{repo}/code-scanning/default-setup` accepts that
@@ -112,7 +112,8 @@ either apply, so nothing is written.
 ## Adoption
 
 Every managed object carries an `import` block, so existing objects are adopted rather than recreated; the import ids
-and the `main` ruleset lookup are listed in [Decision 0002](../decisions/project_config/0002_throwaway_state.md).
+and the `main` ruleset lookup are listed in
+[project_config decision 0002](../decisions/project_config/0002_throwaway_state.md).
 
 ## Guards, and the hazards they answer
 
@@ -138,11 +139,11 @@ document of the saved plan and a file of live label names, one per line, which t
 `github_repository.*`, change its `name`, update or delete a ruleset, or drop a live or prior label that the dispatch
 did not name in `allow_label_deletions`. A ruleset update is refused because it would delete the live `code_quality`
 rule, so ruleset changes go through the API for now; see
-[Decision 0002](../decisions/project_config/0002_throwaway_state.md#the-main-ruleset-and-the-provider-token). It fails
-closed: an unreadable plan, a document with no `resource_changes`, or a label-set write with no live label list is a
-rejection. A passing plan exits `0` when every resource change is a `no-op` and `2` when anything else is planned,
-listing each drifted address. The workflow runs it between plan and apply, applies only on `2`, and a rejected plan
-never reaches GitHub.
+[project_config decision 0002](../decisions/project_config/0002_throwaway_state.md#the-main-ruleset-and-the-provider-token).
+It fails closed: an unreadable plan, a document with no `resource_changes`, or a label-set write with no live label
+list is a rejection. A passing plan exits `0` when every resource change is a `no-op` and `2` when anything else is
+planned, listing each drifted address. The workflow runs it between plan and apply, applies only on `2`, and a rejected
+plan never reaches GitHub.
 
 `terraform/tests/` checks the gate against real `tofu show -json` output captured from empty-state plans of this
 configuration (the declaration, a copy declaring the live values so every import is a `no-op`, a rename, a
@@ -200,4 +201,4 @@ The declaration was tested against the live repository on 2026-12-01; the runs a
 
 ## State
 
-None is kept between runs; see [Decision 0002](../decisions/project_config/0002_throwaway_state.md).
+None is kept between runs; see [project_config decision 0002](../decisions/project_config/0002_throwaway_state.md).

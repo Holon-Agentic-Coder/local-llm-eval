@@ -32,7 +32,9 @@ Moving a card needs a token with the `project` scope, for example after `gh auth
 
 From conventions decision 0001 on, every decision about how this repository works is recorded in `docs/decisions/`,
 in the same pull request as the change it decides. That covers a maintainer's ruling, a design choice with alternatives,
-and a reversal of an earlier record. Rulings made before it, such as the **In progress** rule above, have no record yet.
+and a reversal of an earlier record. These instructions are a maintainer decision (Thomas Han, 2026-12-01) taken in the
+same change that adopted the rule, so, like rulings made before it such as the **In progress** rule above, they have no
+record yet.
 
 - **Where.** `docs/decisions/<area>/NNNN_<slug>.md`. Repository and board configuration decisions are in
   `project_config`; decisions about how we work, such as file naming, are in `conventions`. A new area gets its own
@@ -53,9 +55,9 @@ and a reversal of an earlier record. Rulings made before it, such as the **In pr
 - **Changing a decision.** Never rewrite the substance of an accepted record; renames, link and path fixes, and
   `## Revisions` rows are the only edits it takes. Add a new record whose header ends with `Amends decision NNNN.` when
   it changes part of the old one, or `Supersedes decision NNNN.` when it replaces all of it. Then add a row naming the
-  new record to the old record's `## Revisions` table (`| Date | Decision | Decided by |`, created if absent), as
-  project_config decision 0001 does for 0002. An amended record stays `accepted`; a superseded one's status becomes
-  `superseded by NNNN`.
+  new record to the old record's `## Revisions` table (`| Date | Decision | Decided by |`; when creating it, its first
+  row is the record's own decision), as project_config decision 0001 does for 0002. An amended record stays
+  `accepted`; a superseded one's status becomes `superseded by NNNN`.
 - **Where the rule lives.** A rule people follow day to day goes in this file or in `docs/knowledge/`. The decision
   record keeps the reasons and the rejected alternatives, and the two link to each other.
 

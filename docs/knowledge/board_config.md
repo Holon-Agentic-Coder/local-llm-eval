@@ -3,8 +3,8 @@
 The Projects v2 board of this repository, organisation project `local-llm-eval`, is declared in `board/board.json` and
 reconciled by `board/reconcile.py` through the GitHub GraphQL API. OpenTofu has no Projects v2 resource, which is why the
 board is scripted; the decision and its revisit triggers are in
-[Decision 0003](../decisions/project_config/0003_scripted_board_reconciler.md). How the board is worked day to day,
-including who moves a card, is in `.agents/workflows.md`.
+[project_config decision 0003](../decisions/project_config/0003_scripted_board_reconciler.md).
+How the board is worked day to day, including who moves a card, is in `.agents/workflows.md`.
 
 ## Layout
 
