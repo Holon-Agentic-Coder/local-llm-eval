@@ -5,9 +5,9 @@ Decided by: Thomas Han, maintainer. Status: accepted, 2026-12-01.
 ## Context
 
 File and directory names mixed `-` and `_`. Of the 41 tracked files, four names chosen in this repository used hyphens:
-the workflow `.github/workflows/repo-config.yml` and decision records 0001 to 0003. Every other directory and file
-already used underscores. Some names are not ours to choose: GitHub and the tools look for `README.md`, `LICENSE`,
-`.terraform-version`, `.terraform.lock.hcl` and `.github/dependabot.yml` under exactly those names.
+the workflow `.github/workflows/repo-config.yml` and project_config decision records 0001 to 0003. Every other directory
+and file already used underscores. Some names are not ours to choose: GitHub and the tools look for `README.md`,
+`LICENSE`, `.terraform-version`, `.terraform.lock.hcl` and `.github/dependabot.yml` under exactly those names.
 
 ## Decision
 
@@ -24,8 +24,10 @@ Names that live on GitHub rather than in files, such as the `repo-config` enviro
 decision. The working rule is kept in [.agents/workflows.md](../../../.agents/workflows.md#naming); this record keeps
 the reasons.
 
-Applied in the same change: the project configuration decision records 0001 to 0003 were renamed to snake_case with
-`git mv`, and every link to them was updated.
+Applied in the same change: project_config decisions
+[0001](../project_config/0001_opentofu_repository_configuration.md), [0002](../project_config/0002_throwaway_state.md)
+and [0003](../project_config/0003_scripted_board_reconciler.md) were renamed to snake_case with `git mv`, and every link
+to them was updated.
 
 ## Alternatives rejected
 

@@ -24,7 +24,8 @@ repository and writes the difference, keeping no state.
 ## Decision
 
 **OpenTofu with HCL.** `terraform/` holds the declaration, the plan gate's drift check is the check, and `tofu apply` is
-a human command run behind the guards below. State handling is [Decision 0002](0002_throwaway_state.md).
+a human command run behind the guards below. State handling is [Decision 0002](0002_throwaway_state.md). How to run it
+is in [Repository configuration](../../knowledge/repo_config.md).
 
 The reversal from the scripted design is not a change of taste. It followed from measuring the provider rather than
 reading about it, and three findings moved the decision:
