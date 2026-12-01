@@ -1,0 +1,10 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+.terraform.tfstate.lock.info
+__pycache__/
+terraform/plan.tfplan
+terraform/plan.json
+terraform/live_labels.txt

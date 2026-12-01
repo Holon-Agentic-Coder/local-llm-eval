@@ -1,0 +1,157 @@
+name: repo-config
+
+on:
+  workflow_dispatch:
+    inputs:
+      plan_only:
+        # why: a boolean-typed dispatch input does not compare reliably against a string, and a mismatch here would
+        # silently turn a plan-only run into an apply.
+        description: Stop after plan and apply nothing
+        type: choice
+        options:
+          - "true"
+          - "false"
+        default: "true"
+      reason:
+        description: Why this run is happening
+        required: true
+        default: reconcile repository configuration
+      allow_label_deletions:
+        description: Comma separated label names permitted to be removed
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  issues: read
+
+concurrency:
+  group: repo-config
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    environment: repo-config
+    defaults:
+      run:
+        working-directory: terraform
+    env:
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version_file: .terraform-version
+
+      - name: Format check
+        run: tofu fmt -check -diff
+
+      - name: Validate
+        run: tofu init -input=false -lockfile=readonly -no-color && tofu validate -no-color
+
+      - name: Look up the main ruleset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          ruleset_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/rulesets" \
+            --jq '.[] | select(.source_type == "Repository" and .name == "main") | .id' | paste -sd, -)
+          echo "TF_VAR_main_ruleset_id=$ruleset_id" >> "$GITHUB_ENV"
+
+      - name: Plan
+        env:
+          GITHUB_TOKEN: ${{ secrets.REPO_CONFIG_TOKEN }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo "::error::secret REPO_CONFIG_TOKEN is not set in environment repo-config"
+            exit 1
+          fi
+          set +e
+          tofu plan -no-color -out=plan.tfplan > plan.txt 2>&1
+          plan_exit=$?
+          set -e
+          cat plan.txt
+          {
+            echo "## OpenTofu plan"
+            echo ""
+            echo "Requested by $GITHUB_ACTOR: $REASON"
+            echo ""
+            echo '```'
+            cat plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$plan_exit" -ne 0 ]; then
+            echo "::error::tofu plan failed"
+            exit 1
+          fi
+
+      - name: Plan gate
+        env:
+          ALLOW_LABEL_DELETIONS: ${{ inputs.allow_label_deletions }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tofu show -json plan.tfplan > plan.json
+          gh api --paginate "repos/$GITHUB_REPOSITORY/labels" --jq '.[].name' > live_labels.txt
+          set +e
+          python3 plan_gate.py plan.json live_labels.txt > gate.txt 2>&1
+          gate_exit=$?
+          set -e
+          cat gate.txt
+          {
+            echo "## Plan gate"
+            echo ""
+            echo '```'
+            cat gate.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$gate_exit" in
+            0) echo "drift=false" >> "$GITHUB_ENV" ;;
+            2) echo "drift=true" >> "$GITHUB_ENV" ;;
+            *) exit 1 ;;
+          esac
+
+      - name: Residual plan
+        env:
+          GH_TOKEN: ${{ secrets.REPO_CONFIG_TOKEN }}
+        run: |
+          set +e
+          python3 residual.py plan > residual.txt 2>&1
+          residual_exit=$?
+          set -e
+          cat residual.txt
+          {
+            echo "## Residual plan"
+            echo ""
+            echo '```'
+            cat residual.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$residual_exit" in
+            0) echo "residual_drift=false" >> "$GITHUB_ENV" ;;
+            2) echo "residual_drift=true" >> "$GITHUB_ENV" ;;
+            *) exit 1 ;;
+          esac
+
+      - name: Apply
+        if: inputs.plan_only == 'false' && env.drift == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.REPO_CONFIG_TOKEN }}
+        run: tofu apply -no-color plan.tfplan
+
+      - name: Residual apply
+        if: inputs.plan_only == 'false' && env.residual_drift == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.REPO_CONFIG_TOKEN }}
+        run: python3 residual.py apply
+
+      - name: Record apply result
+        if: inputs.plan_only == 'false'
+        run: |
+          if [ "${drift}" = "false" ] && [ "${residual_drift}" = "false" ]; then
+            echo "Nothing to apply: GitHub already matches the declaration." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Applied. Re-run with plan_only to confirm the plan gate and the residual plan report no drift." >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -1,0 +1,7 @@
+{
+  "state": "configured",
+  "languages": ["actions", "python"],
+  "query_suite": "default",
+  "threat_model": "remote",
+  "runner_type": "standard"
+}
