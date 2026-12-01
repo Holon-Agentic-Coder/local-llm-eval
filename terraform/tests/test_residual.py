@@ -12,7 +12,7 @@ SPEC = importlib.util.spec_from_file_location("residual", SCRIPT)
 residual = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(residual)
 REPOSITORY = "Holon-Agentic-Coder/local-llm-eval"
-(CODE_SCANNING, _, _), (REPOSITORY_ENDPOINT, SECTION, _) = residual.residuals(REPOSITORY)
+(CODE_SCANNING_ENDPOINT, _, _), (REPOSITORY_ENDPOINT, SECTION, _) = residual.residuals(REPOSITORY)
 DECLARED = json.loads(residual.CODE_SCANNING.read_text())
 DECLARED_SECURITY = json.loads(residual.SECURITY_AND_ANALYSIS.read_text())
 
@@ -37,8 +37,8 @@ def writes(api):
 
 
 def reconcile_code_scanning(fixture, mode):
-    api = RecordedApi(CODE_SCANNING, recorded(fixture))
-    return residual.reconcile(CODE_SCANNING, None, DECLARED, mode, api), api
+    api = RecordedApi(CODE_SCANNING_ENDPOINT, recorded(fixture))
+    return residual.reconcile(CODE_SCANNING_ENDPOINT, None, DECLARED, mode, api), api
 
 
 def reconcile_security(live, mode):
@@ -77,7 +77,7 @@ def test_unconfigured_repository_is_drift_in_plan_mode_without_writing(capsys):
 def test_apply_mode_patches_the_declaration_once_on_drift():
     result, api = reconcile_code_scanning("default_setup_not_configured.json", "apply")
     assert result == residual.NO_DRIFT
-    assert writes(api) == [(["--method", "PATCH", CODE_SCANNING, "--input", "-"], DECLARED)]
+    assert writes(api) == [(["--method", "PATCH", CODE_SCANNING_ENDPOINT, "--input", "-"], DECLARED)]
 
 
 def test_apply_mode_without_drift_writes_nothing():
@@ -129,7 +129,7 @@ def test_api_failure_propagates():
         raise residual.ApiFailure("HTTP 403")
 
     try:
-        residual.reconcile(CODE_SCANNING, None, DECLARED, "plan", failing)
+        residual.reconcile(CODE_SCANNING_ENDPOINT, None, DECLARED, "plan", failing)
     except residual.ApiFailure:
         return
     raise AssertionError("an API failure must not read as no drift")
