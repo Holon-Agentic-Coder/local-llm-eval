@@ -181,6 +181,18 @@ def test_main_exits_with_the_worse_of_the_two_residual_results(monkeypatch):
     assert reads == [CODE_SCANNING_ENDPOINT, REPOSITORY_ENDPOINT]
 
 
+def test_main_with_drift_in_both_residuals_exits_drift(monkeypatch):
+    reads = record_gh_api(
+        monkeypatch,
+        {
+            CODE_SCANNING_ENDPOINT: recorded("default_setup_not_configured.json"),
+            REPOSITORY_ENDPOINT: recorded("repository_security_disabled.json"),
+        },
+    )
+    assert residual.main() == residual.DRIFT
+    assert reads == [CODE_SCANNING_ENDPOINT, REPOSITORY_ENDPOINT]
+
+
 def test_main_without_drift_in_either_residual_exits_no_drift(monkeypatch):
     live = recorded("repository_security_disabled.json")
     live["security_and_analysis"].update(DECLARED_SECURITY)
