@@ -15,6 +15,10 @@ REPOSITORY = "Holon-Agentic-Coder/local-llm-eval"
 (CODE_SCANNING_ENDPOINT, _, _), (REPOSITORY_ENDPOINT, SECTION, _) = residual.residuals(REPOSITORY)
 DECLARED = json.loads(residual.CODE_SCANNING.read_text())
 DECLARED_SECURITY = json.loads(residual.SECURITY_AND_ANALYSIS.read_text())
+DECLARED_NON_PROVIDER_PATTERNS = DECLARED_SECURITY["secret_scanning_non_provider_patterns"]
+UNDECLARED_NON_PROVIDER_PATTERNS = {
+    "status": "disabled" if DECLARED_NON_PROVIDER_PATTERNS["status"] == "enabled" else "enabled"
+}
 
 
 class RecordedApi:
@@ -107,22 +111,23 @@ def test_language_order_is_not_drift():
     assert residual.differences(DECLARED, live) == []
 
 
-def live_with_non_provider_patterns(status):
+def live_unlike_the_declaration():
     live = recorded("repository_security_disabled.json")
-    live["security_and_analysis"]["secret_scanning_non_provider_patterns"] = {"status": status}
+    live["security_and_analysis"]["secret_scanning_non_provider_patterns"] = UNDECLARED_NON_PROVIDER_PATTERNS
     return live
 
 
 def test_non_provider_patterns_unlike_the_declaration_are_drift_in_plan_mode_without_writing(capsys):
-    result, api = reconcile_security(live_with_non_provider_patterns("enabled"), "plan")
+    result, api = reconcile_security(live_unlike_the_declaration(), "plan")
     assert result == residual.DRIFT
     assert writes(api) == []
     output = capsys.readouterr().out
-    assert 'secret_scanning_non_provider_patterns: {"status": "enabled"} -> {"status": "disabled"}' in output
+    live_value, wanted = json.dumps(UNDECLARED_NON_PROVIDER_PATTERNS), json.dumps(DECLARED_NON_PROVIDER_PATTERNS)
+    assert f"secret_scanning_non_provider_patterns: {live_value} -> {wanted}" in output
 
 
 def test_apply_mode_patches_only_the_declared_security_fields():
-    result, api = reconcile_security(live_with_non_provider_patterns("enabled"), "apply")
+    result, api = reconcile_security(live_unlike_the_declaration(), "apply")
     assert result == residual.NO_DRIFT
     assert writes(api) == [
         (["--method", "PATCH", REPOSITORY_ENDPOINT, "--input", "-"], {"security_and_analysis": DECLARED_SECURITY})
@@ -180,7 +185,7 @@ def test_main_exits_with_the_worse_of_the_two_residual_results(monkeypatch):
         monkeypatch,
         {
             CODE_SCANNING_ENDPOINT: recorded("default_setup_configured.json"),
-            REPOSITORY_ENDPOINT: live_with_non_provider_patterns("enabled"),
+            REPOSITORY_ENDPOINT: live_unlike_the_declaration(),
         },
     )
     assert residual.main() == residual.DRIFT
@@ -192,7 +197,7 @@ def test_main_with_drift_in_both_residuals_exits_drift(monkeypatch):
         monkeypatch,
         {
             CODE_SCANNING_ENDPOINT: recorded("default_setup_not_configured.json"),
-            REPOSITORY_ENDPOINT: live_with_non_provider_patterns("enabled"),
+            REPOSITORY_ENDPOINT: live_unlike_the_declaration(),
         },
     )
     assert residual.main() == residual.DRIFT

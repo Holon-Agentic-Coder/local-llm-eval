@@ -80,13 +80,14 @@ The declaration is `terraform/code_scanning.json`, the one place it is kept: `st
 drift, `2` with drift and `1` when the read fails. `apply` reads again and sends the declaration as one `PATCH` only
 when something differs. Both need **Administration** on the token: read for `plan`, write for `apply`.
 
-The second declaration is `terraform/security_and_analysis.json`, the one place it is kept. It declares `disabled`, the
-only state GitHub accepts here: a `PATCH` enabling it returns `200` and reads back `disabled`. Declaring it rather than
-dropping it keeps the residual plan reporting drift if it is ever switched on by hand. Each field is compared with each
-field is compared with the same field of `security_and_analysis` in `GET /repos/{owner}/{repo}`, and `apply` sends the
-declaration as `PATCH /repos/{owner}/{repo}` with only `security_and_analysis` in the body. A token without
-**Administration** read gets no `security_and_analysis` in that response, and the script fails rather than reporting
-drift. The residual apply runs after `tofu apply`, which enables `secret_scanning` first.
+The second declaration is `terraform/security_and_analysis.json`, the one place it is kept. It declares
+`secret_scanning_non_provider_patterns` `disabled`, the only state GitHub accepts here: a `PATCH` enabling it returns
+`200` and reads back `disabled`. Declaring it rather than dropping it keeps the residual plan reporting drift if it is
+ever switched on by hand. Each field is compared with the same field of `security_and_analysis` in
+`GET /repos/{owner}/{repo}`, and `apply` sends the declaration as `PATCH /repos/{owner}/{repo}` with only
+`security_and_analysis` in the body. A token without **Administration** read gets no `security_and_analysis` in that
+response, and the script fails rather than reporting drift. The residual apply runs after `tofu apply`, which enables
+`secret_scanning` first.
 
 The script exits with the worst of the two results. `terraform/tests/test_residual.py` runs it against `GET` responses
 recorded from both repositories, with the same `uvx pytest` command as the gate's tests.
