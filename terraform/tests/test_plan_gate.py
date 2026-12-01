@@ -32,7 +32,7 @@ def test_drifted_plan_passes_and_names_each_change():
     result = run_gate(FIXTURES / "plan_benign.json", LIVE_LABELS)
     assert result.returncode == PASSED_WITH_DRIFT, result.stderr
     assert "github_repository.this: update" in result.stdout
-    assert "github_repository_ruleset.main: create" in result.stdout
+    assert "github_repository_ruleset.main" not in result.stdout
     assert "github_issue_labels.this" not in result.stdout
 
 
@@ -40,6 +40,12 @@ def test_rename_is_rejected():
     result = run_gate(FIXTURES / "plan_rename.json", LIVE_LABELS)
     assert result.returncode == REJECTED
     assert "renaming local-llm-eval to local-llm-renamed" in result.stderr
+
+
+def test_replace_is_rejected():
+    result = run_gate(FIXTURES / "plan_replace.json", LIVE_LABELS)
+    assert result.returncode == REJECTED
+    assert "github_repository.this: replacing the repository" in result.stderr
 
 
 def test_removed_label_is_rejected():

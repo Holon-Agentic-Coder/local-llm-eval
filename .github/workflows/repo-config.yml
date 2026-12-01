@@ -96,7 +96,7 @@ jobs:
           tofu show -json plan.tfplan > plan.json
           gh api --paginate "repos/$GITHUB_REPOSITORY/labels" --jq '.[].name' > live_labels.txt
           set +e
-          python3 plan_gate.py plan.json live_labels.txt > gate.txt
+          python3 plan_gate.py plan.json live_labels.txt > gate.txt 2>&1
           gate_exit=$?
           set -e
           cat gate.txt

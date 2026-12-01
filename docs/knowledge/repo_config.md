@@ -121,16 +121,18 @@ listing each drifted address. The workflow runs it between plan and apply, appli
 never reaches GitHub.
 
 `terraform/tests/` checks the gate against real `tofu show -json` output captured from empty-state plans of this
-configuration (the declaration, a copy declaring the live values so every import is a `no-op`, a rename, a removed
-`wontfix` label, the label set without its import, a changed ruleset parameter) and the live label list read at the
-same time:
+configuration (the declaration, a copy declaring the live values so every import is a `no-op`, a rename, a
+`-replace=github_repository.this` with `prevent_destroy` lifted, a removed `wontfix` label, the label set without its
+import, a changed ruleset parameter) and the live label list read at the same time:
 
 ```bash
 uvx pytest -q terraform/tests -p no:cacheprovider
 ```
 
 Regenerate a fixture with `tofu plan -out=plan.tfplan` and `tofu show -json plan.tfplan` in a copy of `terraform/`
-carrying the edit, never by hand, so its shape cannot drift from what the workflow feeds the gate.
+carrying the edit, never by hand, so its shape cannot drift from what the workflow feeds the gate. A repository destroy
+has no fixture because no empty-state plan can produce one: with nothing in state, `tofu plan -destroy` plans no
+changes.
 
 **Read the provider schema, not the documentation and not an API export.** Writing this configuration produced four
 errors that `tofu validate` caught and the reference documentation did not predict:
