@@ -222,6 +222,9 @@ jobs:
         run: |
           if [ "${drift}" = "false" ] && [ "${residual_drift}" = "false" ] && [ "${board_drift}" != "true" ]; then
             echo "Nothing to apply: GitHub already matches the declaration." >> "$GITHUB_STEP_SUMMARY"
+            if [ "${board_drift}" = "skipped" ]; then
+              echo "The board was not checked: BOARD_TOKEN is not set." >> "$GITHUB_STEP_SUMMARY"
+            fi
           else
             echo "Applied. Re-run with plan_only to confirm the plan gate, the residual plan and the board plan report no drift." >> "$GITHUB_STEP_SUMMARY"
           fi

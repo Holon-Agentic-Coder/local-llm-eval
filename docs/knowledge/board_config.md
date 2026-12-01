@@ -30,7 +30,7 @@ keeps folding it into HCL, should a provider appear, a move rather than an untan
 | View grouping and sorting             | `group_by`, `vertical_group_by` and `sort_by` are read and compared; no mutation sets them, so a difference is reported, never written                              |
 | Repository link                       | `linkProjectV2ToRepository` when the declared repository is not linked; under another owner the link is reported as not settable and never attempted                |
 | Project workflows                     | Each declared workflow's `enabled` state is read and compared; no mutation enables one, so a difference is reported, never written                                  |
-| Items                                 | Every open issue of `items.repository` has an item; a missing one is added with `addProjectV2ItemById`                                                              |
+| Items                                 | Every open issue of `items.repository` has an item; an archived item counts as present and is never unarchived; a missing one is added with `addProjectV2ItemById`  |
 | Item `Status`                         | Written as `default_status` only when empty; a non-empty `Status` is never touched                                                                                  |
 
 Anything live and undeclared — a field, an option, a view, a linked repository, a workflow — is reported as

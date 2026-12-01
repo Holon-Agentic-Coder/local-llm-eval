@@ -153,6 +153,11 @@ def test_only_an_empty_status_is_written():
     assert [write["input"]["itemId"] for write in api.named("SetStatus")] == [emptied["id"]]
 
 
+def test_an_archived_item_counts_as_the_issue_being_present():
+    assert "archivedStates: [ARCHIVED, NOT_ARCHIVED]" in reconcile.ITEMS
+    assert "isArchived" not in reconcile.ITEMS
+
+
 def test_closed_issues_and_other_repositories_are_left_alone():
     live = recorded()
     for item in issue_items(live):
