@@ -8,3 +8,7 @@ __pycache__/
 terraform/plan.tfplan
 terraform/plan.json
 terraform/live_labels.txt
+.venv/
+.pytest_cache/
+.ruff_cache/
+unit-report.xml
