@@ -39,4 +39,5 @@ Each kind of file has one convention. A new name follows the row it belongs to.
 | Everything else: directories, Markdown, Python, JSON and tests | snake_case          | `docs/decisions/project_config/0002_throwaway_state.md`, `terraform/plan_gate.py`             | Python modules cannot contain `-` and pytest collects `test_*.py`, so one style covers every file we name |
 
 Names that live on GitHub rather than in files, such as the `repo-config` environment and labels, are not covered by
-these rules. Decided by Thomas Han, maintainer, 2026-12-01.
+these rules. Decided by Thomas Han, maintainer, 2026-12-01; the reasons and the rejected alternatives are in
+[Decision 0004](../docs/decisions/project_config/0004_file_naming_convention.md).
