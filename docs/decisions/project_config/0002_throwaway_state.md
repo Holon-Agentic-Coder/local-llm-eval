@@ -5,12 +5,12 @@ Decided by: Thomas Han, maintainer. Status: accepted, 2026-12-01. Implements iss
 ## Context
 
 [Decision 0001](0001_opentofu_repository_configuration.md) kept state as the workflow artifact `terraform-state`. The
-restore step called `actions/download-artifact@v4` without `run-id` or `github-token`, so it only saw artifacts from
-the current run and `continue-on-error` hid the miss: every run already planned from empty state. Populated state
-carries one hazard: a deleted `github_repository` block plans a repository deletion, because `prevent_destroy` lives in
-the block it deletes and OpenTofu 1.13.10 has no `removed { lifecycle { deletion_protection = true } }`. Empty state
-carries one constraint: with `import` blocks present, `tofu plan -detailed-exitcode` exits `2` whenever an import is
-pending, so it cannot signal drift.
+restore step called `actions/download-artifact@v4` without `run-id` or `github-token`, so it only saw artifacts from the
+current run and `continue-on-error` hid the miss: every run already planned from empty state. Populated state carries
+one hazard: a deleted `github_repository` block plans a repository deletion, because `prevent_destroy` lives in the
+block it deletes and OpenTofu 1.13.10 has no `removed { lifecycle { deletion_protection = true } }`. Empty state carries
+one constraint: with `import` blocks present, `tofu plan -detailed-exitcode` exits `2` whenever an import is pending, so
+it cannot signal drift.
 
 ## Decision
 
@@ -41,15 +41,14 @@ Decided by: Thomas Han, maintainer, 2026-12-01.
 
 **The `main` ruleset was created by hand and is adopted by import.** At the maintainer's instruction the full ruleset
 was created by hand as id `28456589`, and `terraform/ruleset.tf` declares it, so its import plans a `no-op`;
-`main_ruleset_id` carries the id. It adds the `commit_message_pattern` rule "no co-authored-by trailers", which
-rejects a commit whose message matches `(?im)^co-authored-by:`. Repository administrators bypass it always, matching
-issue #14 and the `holon-agentic-coder` ruleset; this supersedes the same day's instruction to create it with no bypass
-actors.
+`main_ruleset_id` carries the id. It adds the `commit_message_pattern` rule "no co-authored-by trailers", which rejects
+a commit whose message matches `(?im)^co-authored-by:`. Repository administrators bypass it always, matching issue #14
+and the `holon-agentic-coder` ruleset; this supersedes the same day's instruction to create it with no bypass actors.
 
-**`code_quality` is set out of band, and the gate refuses any ruleset update.** The live ruleset carries
-`code_quality` at severity `errors`, which provider 6.13.0 cannot declare and drops when it reads the ruleset. Removing
-it in GitHub therefore shows no drift, and any planned update of the ruleset sends the whole rule set without it and
-deletes it. `terraform/plan_gate.py` rejects every update or deletion of a ruleset, so until the provider can declare
+**`code_quality` is set out of band, and the gate refuses any ruleset update.** The live ruleset carries `code_quality`
+at severity `errors`, which provider 6.13.0 cannot declare and drops when it reads the ruleset. Removing it in GitHub
+therefore shows no drift, and any planned update of the ruleset sends the whole rule set without it and deletes it.
+`terraform/plan_gate.py` rejects every update or deletion of a ruleset, so until the provider can declare
 `code_quality`, ruleset changes are made through the API and then mirrored in `terraform/ruleset.tf` until its import
 plans a `no-op` again.
 
@@ -72,9 +71,9 @@ creates the environment with no reviewer, and the run fails on the missing secre
 Decided by: Thomas Han, maintainer, 2026-12-01.
 
 Code scanning uses CodeQL default setup matching `holon-agentic-coder`: configured, languages `actions` and `python`,
-query suite `default`, threat model `remote`, standard runners. `integrations/github` 6.13.0 has no resource for
-default setup, so `terraform/residual.py` reconciles it through the API from `terraform/code_scanning.json` in the same
-run, plan before apply; how is in
+query suite `default`, threat model `remote`, standard runners. `integrations/github` 6.13.0 has no resource for default
+setup, so `terraform/residual.py` reconciles it through the API from `terraform/code_scanning.json` in the same run,
+plan before apply; how is in
 [Repository configuration](../../knowledge/repo_config.md#residual-what-the-provider-cannot-reconcile). It needs no
 state either: every run reads the live setup and compares.
 

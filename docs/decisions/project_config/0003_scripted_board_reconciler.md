@@ -4,10 +4,10 @@ Decided by: Thomas Han, maintainer, in issue #15 and epic #2. Status: accepted, 
 
 ## Context
 
-[Repository configuration](0001_opentofu_repository_configuration.md) is declared in OpenTofu. The board
-is not covered by it: `ProjectV2` appears 0 times in the source of `integrations/github`, its four `*_project`
-resources are Projects classic, which GitHub retired in May 2024, and no Terraform provider knows the `PVTSSF` field ids
-of Projects v2. The board is 16 fields, 5 views and 17 items.
+[Repository configuration](0001_opentofu_repository_configuration.md) is declared in OpenTofu. The board is not covered
+by it: `ProjectV2` appears 0 times in the source of `integrations/github`, its four `*_project` resources are Projects
+classic, which GitHub retired in May 2024, and no Terraform provider knows the `PVTSSF` field ids of Projects v2. The
+board is 16 fields, 5 views and 17 items.
 
 ## Decision
 
@@ -45,8 +45,8 @@ Measured on 2026-12-01 against this organisation:
 
 ## Alternatives rejected
 
-**A custom Projects v2 Terraform provider** (maintainer, issue #15): Go, an acceptance-test organisation because Projects
-v2 has no sandbox, registry publishing and permanent maintenance against a moving schema, for one board.
+**A custom Projects v2 Terraform provider** (maintainer, issue #15): Go, an acceptance-test organisation because
+Projects v2 has no sandbox, registry publishing and permanent maintenance against a moving schema, for one board.
 
 **Authoritative collections with deletion.** Sending only the declared options would delete undeclared ones together
 with the `Status` of every card carrying them. Reporting instead of deleting keeps every destructive act a human one.
@@ -62,8 +62,8 @@ owner, so under a scratch owner the link cannot exist; the reconciler reports it
 it.
 
 `apply` depends on `updateProjectV2Field` honouring option ids. That is the one write that could lose values; the
-scratch-owner run on 2026-12-01 changed an option's description through it and every option id and every card's
-`Status` stayed unchanged.
+scratch-owner run on 2026-12-01 changed an option's description through it and every option id and every card's `Status`
+stayed unchanged.
 
 ## Triggers to revisit
 

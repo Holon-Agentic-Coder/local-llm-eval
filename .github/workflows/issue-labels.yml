@@ -1,0 +1,31 @@
+name: Issue labels
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  issue-labels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Read the labels the issue arrived with
+        id: labels
+        env:
+          LABELS: ${{ join(github.event.issue.labels.*.name, ', ') }}
+        run: |
+          echo "names=$LABELS" >> "$GITHUB_OUTPUT"
+          echo "Issue #${{ github.event.issue.number }} arrived with labels: ${LABELS:-none}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail when the issue is unlabelled
+        env:
+          LABELS: ${{ steps.labels.outputs.names }}
+        run: |
+          if [ -z "$LABELS" ]; then
+            echo "::error::Issue #${{ github.event.issue.number }} was opened without a label; every issue carries at least one."
+            exit 1
+          fi
+          echo "Labelled: $LABELS"
