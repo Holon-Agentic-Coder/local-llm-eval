@@ -4,11 +4,12 @@ The pipeline follows the conventions of `holon-agentic-coder` in its minimal for
 both repositories. Every workflow file is kebab-case, as
 [conventions decision 0001](../../docs/decisions/conventions/0001_file_naming.md) records.
 
-| Workflow            | Trigger                                                                                                         | What it does                                                                                                                                                                                                       | Checks it reports                                               |
-| :------------------ | :-------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
-| `lint-and-test.yml` | push to `main`, `pull_request` typed `[opened, synchronize, reopened, labeled, unlabeled]`, `workflow_dispatch` | `uv sync --locked`, `ruff check .`, `ruff format --check .`, `prettier --check "**/*.md"`, then `pytest -m "not integration_test"` with a junit report uploaded for 14 days, on `ubuntu-latest` and `macos-latest` | `lint-and-test (ubuntu-latest)`, `lint-and-test (macos-latest)` |
-| `repo-config.yml`   | `workflow_dispatch` only                                                                                        | Plans, and on request applies, the repository and board configuration; see [Repository configuration](../../docs/knowledge/repo_config.md)                                                                         | none on pull requests                                           |
-| `issue-labels.yml`  | `issues: [opened]`                                                                                              | Fails when an issue is opened without a label, the standing rule from issue #2                                                                                                                                     | none on pull requests                                           |
+| Workflow           | Trigger                                                                                                         | What it does                                                                                                                               | Checks it reports     |
+| :----------------- | :-------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- | :-------------------- |
+| `hygiene.yml`      | push to `main`, `pull_request` typed `[opened, synchronize, reopened, labeled, unlabeled]`, `workflow_dispatch` | `uv sync --locked`, `ruff check .`, `ruff format --check .`, `prettier --check "**/*.md"`, on `ubuntu-latest`                              | `hygiene`             |
+| `test.yml`         | the same as `hygiene.yml`                                                                                       | `uv sync --locked`, then `pytest -m "not integration_test"` with a junit report uploaded for 14 days, on `macos-latest` only               | `test (macos)`        |
+| `repo-config.yml`  | `workflow_dispatch` only                                                                                        | Plans, and on request applies, the repository and board configuration; see [Repository configuration](../../docs/knowledge/repo_config.md) | none on pull requests |
+| `issue-labels.yml` | `issues: [opened]`                                                                                              | Fails when an issue is opened without a label, the standing rule from issue #2                                                             | none on pull requests |
 
 ## Conventions
 
@@ -20,33 +21,37 @@ both repositories. Every workflow file is kebab-case, as
   `enable-cache: true`; dependencies come from the committed `uv.lock` through `uv sync --locked`.
 - **Marker discipline.** Tests that need a real inference server or Apple Silicon hardware carry `integration_test`.
   Hosted runners exclude them by marker, both in `pyproject.toml` and on the command line, never by an `if:`.
-- **Timeouts.** Every job sets `timeout-minutes`: 10 for `lint-and-test`, 5 for `issue-labels`.
+- **Platforms.** Hygiene checks give the same answer on any operating system, so they run on `ubuntu-latest`, where
+  runners are plentiful. Unit tests run on `macos-latest` only, because the project measures LLMs on Apple Silicon for
+  now (maintainer, 2026-12-03); there is no ubuntu test leg.
+- **Timeouts.** Every job sets `timeout-minutes`: 10 for `hygiene` and `test (macos)`, 5 for `issue-labels`.
 
 ## Wall-time ceiling
 
-The whole pipeline on a pull request stays **under three minutes** of wall time, both operating-system legs running in
-parallel. A leg passing three minutes is a regression to investigate, and the trigger to adopt test sharding below.
+The whole pipeline on a pull request stays **under three minutes** of wall time, `hygiene` and `test (macos)` running in
+parallel. Time spent queued for a hosted macOS runner is not counted, since it is outside the pipeline's control. A leg
+passing three minutes is a regression to investigate, and the trigger to adopt test sharding below.
 `timeout-minutes: 10` is only the backstop against a hung job, not the budget.
 
 ## Required checks
 
-`lint-and-test (ubuntu-latest)` and `lint-and-test (macos-latest)` are the checks for the `main` ruleset to require.
-Because the plan gate refuses ruleset updates, they are added through the API and then mirrored in
-`terraform/ruleset.tf`. `issue-labels` runs on issues, never on a pull request commit, so it cannot be a required status
-check: requiring it would block every merge.
+`hygiene` and `test (macos)` are the checks for the `main` ruleset to require. Because the plan gate refuses ruleset
+updates, they are added through the API and then mirrored in `terraform/ruleset.tf`. `issue-labels` runs on issues,
+never on a pull request commit, so it cannot be a required status check: requiring it would block every merge.
 
 ## Deferred
 
 These parts of the `holon-agentic-coder` pipeline are left out on purpose. Each is adopted when its condition holds.
 
-| Deferred                                                                           | Adopt when                                                                                           |
-| :--------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| CI timing gate (`ci_timing_gate.py`, 5-run medians, per-OS minimum deltas)         | The suite has a week of run history on `main` to compare against                                     |
-| Test sharding and `pytest -n auto --dist worksteal`                                | A leg passes the three-minute ceiling                                                                |
-| Bookkeeping-only push gate, ledger invariants, ledger promotion                    | The repository gains ledgers; none are invented to satisfy a workflow                                |
-| macOS relevance gate                                                               | There is enough path history to tell which changes are platform-sensitive                            |
-| Docker, image build and `make` workflows                                           | There is something to containerise or build                                                          |
-| Stress suite and nightly schedules                                                 | The harness runs a benchmark end to end                                                              |
-| The `scripts/` bookkeeping chain and composite actions                             | Bookkeeping of the kind they serve applies here                                                      |
-| Attribution-trailer check (`test-commit-trailers.yml`, `check_commit_trailers.py`) | The first add-on after this pipeline; until then the ruleset's `commit_message_pattern` rejects them |
-| Self-hosted macOS runner for `integration_test`                                    | The maintainer decides where hardware-bound runs execute; until then they stay manual                |
+| Deferred                                                                           | Adopt when                                                                                                                                    |
+| :--------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| CI timing gate (`ci_timing_gate.py`, 5-run medians, per-OS minimum deltas)         | The suite has a week of run history on `main` to compare against                                                                              |
+| Test sharding and `pytest -n auto --dist worksteal`                                | A leg passes the three-minute ceiling                                                                                                         |
+| Bookkeeping-only push gate, ledger invariants, ledger promotion                    | The repository gains ledgers; none are invented to satisfy a workflow                                                                         |
+| macOS relevance gate                                                               | There is enough path history to tell which changes are platform-sensitive                                                                     |
+| Docker, image build and `make` workflows                                           | There is something to containerise or build                                                                                                   |
+| Stress suite and nightly schedules                                                 | The harness runs a benchmark end to end                                                                                                       |
+| The `scripts/` bookkeeping chain and composite actions                             | Bookkeeping of the kind they serve applies here                                                                                               |
+| Attribution-trailer check (`test-commit-trailers.yml`, `check_commit_trailers.py`) | The first add-on after this pipeline; until then the ruleset's `commit_message_pattern` rejects them                                          |
+| Unit tests on `ubuntu-latest`                                                      | A second platform enters the matrix, for example Strata on Linux; the project measures LLMs on Apple Silicon for now (maintainer, 2026-12-03) |
+| Self-hosted macOS runner for `integration_test`                                    | The maintainer decides where hardware-bound runs execute; until then they stay manual                                                         |

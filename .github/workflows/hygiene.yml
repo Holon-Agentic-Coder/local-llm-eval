@@ -1,4 +1,4 @@
-name: Lint and test
+name: Hygiene
 
 on:
   push:
@@ -19,13 +19,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  lint-and-test:
-    runs-on: ${{ matrix.os }}
+  hygiene:
+    name: hygiene
+    runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
 
     steps:
       - name: Checkout repository
@@ -53,15 +50,3 @@ jobs:
 
       - name: Check markdown formatting
         run: npx --yes prettier@3.10.1 --check "**/*.md"
-
-      - name: Run unit tests
-        run: uv run pytest -v -l --tb=short -m "not integration_test" --junitxml=unit-report.xml
-
-      - name: Upload unit test report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: unit-report-${{ matrix.os }}
-          path: unit-report.xml
-          retention-days: 14
-          if-no-files-found: ignore
