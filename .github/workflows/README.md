@@ -4,19 +4,19 @@ The pipeline follows the conventions of `holon-agentic-coder` in its minimal for
 both repositories. Every workflow file is kebab-case, as
 [conventions decision 0001](../../docs/decisions/conventions/0001_file_naming.md) records.
 
-| Workflow           | Trigger                                                                                                         | What it does                                                                                                                               | Checks it reports     |
-| :----------------- | :-------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- | :-------------------- |
-| `test-hygiene.yml` | push to `main`, `pull_request` typed `[opened, synchronize, reopened, labeled, unlabeled]`, `workflow_dispatch` | `uv sync --locked`, `ruff check .`, `ruff format --check .`, `prettier --check "**/*.md"`, on `ubuntu-latest`                              | `hygiene`             |
-| `test-unit.yml`    | the same as `test-hygiene.yml`                                                                                  | `uv sync --locked`, then `pytest -m "not integration_test"` with a junit report uploaded for 14 days, on `macos-latest` only               | `test (macos)`        |
-| `repo-config.yml`  | `workflow_dispatch` only                                                                                        | Plans, and on request applies, the repository and board configuration; see [Repository configuration](../../docs/knowledge/repo_config.md) | none on pull requests |
-| `issue-labels.yml` | `issues: [opened]`                                                                                              | Fails when an issue is opened without a label, the standing rule from issue #2                                                             | none on pull requests |
+| Workflow           | Trigger                                                                                                                        | What it does                                                                                                                               | Checks it reports     |
+| :----------------- | :----------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- | :-------------------- |
+| `test-hygiene.yml` | push to `main`, `pull_request` typed `[opened, synchronize, reopened, labeled, unlabeled]`, `merge_group`, `workflow_dispatch` | `uv sync --locked`, `ruff check .`, `ruff format --check .`, `prettier --check "**/*.md"`, on `ubuntu-latest`                              | `hygiene`             |
+| `test-unit.yml`    | the same as `test-hygiene.yml`                                                                                                 | `uv sync --locked`, then `pytest -m "not integration_test"` with a junit report uploaded for 14 days, on `macos-latest` only               | `test (macos)`        |
+| `repo-config.yml`  | `workflow_dispatch` only                                                                                                       | Plans, and on request applies, the repository and board configuration; see [Repository configuration](../../docs/knowledge/repo_config.md) | none on pull requests |
+| `issue-labels.yml` | `issues: [opened]`                                                                                                             | Fails when an issue is opened without a label, the standing rule from issue #2                                                             | none on pull requests |
 
 ## Conventions
 
 - **Least privilege.** `permissions: contents: read` at the top; `issue-labels.yml` reads only its event payload and
   takes `permissions: {}`. A job widens its permissions only where a step needs more.
-- **Concurrency.** Pull requests group by `head_ref` and cancel the superseded run; pushes group by `ref` plus SHA and
-  never cancel, so a later `main` push never evicts a pending one.
+- **Concurrency.** Pull requests group by `head_ref` and cancel the superseded run; pushes and merge-queue runs group by
+  `ref` plus SHA and never cancel, so a later `main` push never evicts a pending one.
 - **Toolchain.** `astral-sh/setup-uv` with Python `3.13`, the same pin as `.python-version` and `requires-python`, and
   `enable-cache: true`; dependencies come from the committed `uv.lock` through `uv sync --locked`.
 - **Marker discipline.** Tests that need a real inference server or Apple Silicon hardware carry `integration_test`.
