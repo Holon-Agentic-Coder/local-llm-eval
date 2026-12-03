@@ -1,4 +1,4 @@
-name: Lint and test
+name: Test
 
 on:
   push:
@@ -6,12 +6,14 @@ on:
       - main
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Pushes are keyed by SHA so a later main push never evicts a pending one.
+# why: pushes are keyed by SHA so a later main push never evicts a pending one.
 concurrency:
   group:
     ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || format('{0}-{1}', github.ref,
@@ -19,13 +21,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  lint-and-test:
-    runs-on: ${{ matrix.os }}
+  test-macos:
+    name: test (macos)
+    runs-on: macos-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
 
     steps:
       - name: Checkout repository
@@ -40,20 +39,6 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
-      - name: Lint with Ruff
-        run: uv run ruff check .
-
-      - name: Check formatting with Ruff
-        run: uv run ruff format --check .
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-
-      - name: Check markdown formatting
-        run: npx --yes prettier@3.10.1 --check "**/*.md"
-
       - name: Run unit tests
         run: uv run pytest -v -l --tb=short -m "not integration_test" --junitxml=unit-report.xml
 
@@ -61,7 +46,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: unit-report-${{ matrix.os }}
+          name: unit-report-macos
           path: unit-report.xml
           retention-days: 14
           if-no-files-found: ignore
