@@ -15,7 +15,7 @@ from local_llm_eval.pilot.model_lifecycle import (
     release,
     utc_now,
 )
-from local_llm_eval.pilot.ollama_client import Generation, OllamaClient, OllamaError
+from local_llm_eval.pilot.ollama_client import Generation, OllamaClient, OllamaError, OllamaPort
 from local_llm_eval.pilot.records import Cell, Context, build_record, model_section
 from local_llm_eval.result_record import validate_record
 
@@ -64,7 +64,7 @@ def write_artefact(directory: Path, name: str, content: str, kind: str) -> Json:
     return {"kind": kind, "path": path.as_posix(), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
-def measure(client: OllamaClient, cell: Cell, run: Runner) -> tuple[Generation | None, str | None, float, Json | None]:
+def measure(client: OllamaPort, cell: Cell, run: Runner) -> tuple[Generation | None, str | None, float, Json | None]:
     swap_before = swap_used_mb(run)
     generation, failure = None, None
     try:
@@ -84,7 +84,7 @@ def cell_artefacts(directory: Path, generation: Generation | None, failure: str 
     ]
 
 
-def pilot_model(client: OllamaClient, args: argparse.Namespace, context_for: Callable[[], Context], run: Runner):
+def pilot_model(client: OllamaPort, args: argparse.Namespace, context_for: Callable[[], Context], run: Runner):
     tag = next((entry for entry in client.tags() if entry["name"] == args.model_name), None)
     if tag is None:
         raise RuntimeError(f"{args.model_name} is not present although the run acquired it")
@@ -114,7 +114,7 @@ def pilot_model(client: OllamaClient, args: argparse.Namespace, context_for: Cal
 
 
 def run_model(
-    client: OllamaClient,
+    client: OllamaPort,
     args: argparse.Namespace,
     context_for: Callable[[], Context],
     run: Runner,

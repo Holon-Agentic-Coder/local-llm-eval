@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from local_llm_eval.pilot.ollama_client import OllamaClient, OllamaError
+from local_llm_eval.pilot.ollama_client import OllamaError, OllamaPort
 
 Json = dict[str, Any]
 
@@ -61,7 +61,7 @@ def lifecycle_log(path: Path) -> Callable[..., None]:
 
 
 def acquire(
-    client: OllamaClient,
+    client: OllamaPort,
     model: str,
     log: Callable[..., None],
     free_bytes: Callable[[], int],
@@ -90,7 +90,7 @@ def acquire(
     return Lease(model, False, digest, size)
 
 
-def release(client: OllamaClient, lease: Lease, log: Callable[..., None], free_bytes: Callable[[], int]) -> None:
+def release(client: OllamaPort, lease: Lease, log: Callable[..., None], free_bytes: Callable[[], int]) -> None:
     if lease.pre_existing:
         return
     free = free_bytes()

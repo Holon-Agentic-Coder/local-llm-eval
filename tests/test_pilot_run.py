@@ -37,6 +37,9 @@ class FakeOllama:
         self.loaded = False
         self.calls = []
 
+    def version(self):
+        return "0.40.21"
+
     def tags(self):
         return [fixture("tag.json")] if self.present else []
 
@@ -54,7 +57,7 @@ class FakeOllama:
     def running(self):
         return [fixture("running.json")] if self.loaded else []
 
-    def unload(self, model):
+    def unload(self, model, settle_s: float = 30):
         self.calls.append("unload")
         self.loaded = False
 

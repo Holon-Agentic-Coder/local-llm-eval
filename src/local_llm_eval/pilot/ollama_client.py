@@ -4,7 +4,7 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 
 Json = dict[str, Any]
 
@@ -18,6 +18,24 @@ class Generation:
     final: Json
     text: str
     ttft_s: float | None
+
+
+class OllamaPort(Protocol):
+    def version(self) -> str: ...
+
+    def show(self, model: str) -> Json: ...
+
+    def tags(self) -> list[Json]: ...
+
+    def running(self) -> list[Json]: ...
+
+    def unload(self, model: str, settle_s: float = 30) -> None: ...
+
+    def pull(self, model: str) -> None: ...
+
+    def delete(self, model: str) -> None: ...
+
+    def generate(self, model: str, prompt: str, options: Json) -> Generation: ...
 
 
 @dataclass(frozen=True)

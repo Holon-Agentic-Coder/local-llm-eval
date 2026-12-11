@@ -35,7 +35,7 @@ def context():
     return Context(HOST, "0.40.21", ["ollama", "serve"], DRIVER, "2026-12-11T03:28:05Z")
 
 
-def generation(name, ttft_s=1.306413):
+def generation(name, ttft_s: float | None = 1.306413):
     return Generation(final=fixture(name), text="- The project evaluates", ttft_s=ttft_s)
 
 
