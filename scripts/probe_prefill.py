@@ -63,7 +63,7 @@ def measure_ttft(base_url: str, model: str, api_key: str | None, prompt: str, ti
     return first_token_at - started, prompt_tokens
 
 
-def fit_fixed_and_per_token(samples: Sequence[tuple[int, float]]) -> tuple[float, float]:
+def fit_fixed_and_per_token(samples: Sequence[tuple[float, float]]) -> tuple[float, float]:
     n = len(samples)
     sum_x = sum(tokens for tokens, _ in samples)
     sum_y = sum(ttft for _, ttft in samples)
