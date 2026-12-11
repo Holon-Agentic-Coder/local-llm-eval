@@ -10,7 +10,7 @@ from jsonschema.protocols import Validator
 
 Record = dict[str, Any]
 
-SCHEMA_FILES = {1: "result_record_v1.json"}
+SCHEMA_FILES = {1: "result_record_v1.json", 2: "result_record_v2.json"}
 DRAFT_SOURCES_WITH_ARTEFACT = frozenset({"draft_model", "eagle3", "dflash", "dflash2", "dspark", "assistant"})
 
 

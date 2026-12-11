@@ -109,7 +109,9 @@ def test_record_survives_a_json_round_trip():
 
 
 def test_unknown_schema_version_is_refused():
-    assert validate_record(changed(schema_version=2)) == ["schema_version: unsupported value 2; known versions are [1]"]
+    assert validate_record(changed(schema_version=3)) == [
+        "schema_version: unsupported value 3; known versions are [1, 2]"
+    ]
 
 
 def test_missing_section_is_reported_by_location():
@@ -200,3 +202,29 @@ def test_percentiles_out_of_order_are_refused():
 def test_metric_names_are_snake_case():
     record = changed(metrics={"TTFT-ms": distribution(1.0, 2.0, 3.0)})
     assert validate_record(record)[0].startswith("metrics:")
+
+
+def version_two(**edits):
+    shape = record_shape()
+    shape["schema_version"] = 2
+    shape["engine"]["revision"] = None
+    shape["model"]["base_repo"] = None
+    shape["model"]["base_revision"] = None
+    shape["model"]["payload"] = {"mtp_heads": None, "vision": True, "side_tables": None}
+    shape["workload"]["input_tokens"] = None
+    shape.update(edits)
+    return finished(shape)
+
+
+def test_version_two_accepts_what_an_engine_cannot_report():
+    assert validate_record(version_two()) == []
+
+
+def test_version_one_still_refuses_unknown_revisions():
+    problems = validate_record(changed(engine__revision=None))
+    assert problems == ["engine/revision: None is not of type 'string'"]
+
+
+def test_version_two_keeps_the_cross_field_rules():
+    record = version_two(outcome={"status": "failed", "reason": None}, metrics={})
+    assert validate_record(record) == ["outcome/reason: required when status is failed"]

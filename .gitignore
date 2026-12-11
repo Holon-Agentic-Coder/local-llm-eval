@@ -12,3 +12,4 @@ terraform/live_labels.txt
 .pytest_cache/
 .ruff_cache/
 unit-report.xml
+artifacts/

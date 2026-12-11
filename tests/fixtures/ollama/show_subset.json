@@ -1,0 +1,19 @@
+{
+  "capabilities": [
+    "completion",
+    "vision",
+    "thinking",
+    "tools"
+  ],
+  "details": {
+    "parent_model": "",
+    "format": "safetensors",
+    "family": "qwen3_5_moe",
+    "families": null,
+    "parameter_size": "35.1B",
+    "quantization_level": "nvfp4"
+  },
+  "model_info": {
+    "general.parameter_count": 35106839040
+  }
+}

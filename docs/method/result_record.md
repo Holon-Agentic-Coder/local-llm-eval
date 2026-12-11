@@ -1,11 +1,12 @@
 # The result record
 
 One result record describes one measurement: one cell of the matrix, run once, on one host. Every number in the
-scorecard resolves to exactly one record. The schema is
-[`src/local_llm_eval/schemas/result_record_v1.json`](../../src/local_llm_eval/schemas/result_record_v1.json) (JSON
-Schema, draft 2020-12). `local_llm_eval.result_record.validate_record` checks a record against the schema and against
-the cross-field rules below, and returns the list of problems (empty when the record is valid). Why it is shaped this
-way is in [benchmark_method decision 0001](../decisions/benchmark_method/0001_result_record_json_schema.md).
+scorecard resolves to exactly one record. The current schema is
+[`src/local_llm_eval/schemas/result_record_v2.json`](../../src/local_llm_eval/schemas/result_record_v2.json) (JSON
+Schema, draft 2020-12), beside version 1 in the same directory. `local_llm_eval.result_record.validate_record` checks a
+record against the schema and against the cross-field rules below, and returns the list of problems (empty when the
+record is valid). Why it is shaped this way is in
+[benchmark_method decision 0001](../decisions/benchmark_method/0001_result_record_json_schema.md).
 
 ## Rules that hold for the whole record
 
@@ -38,6 +39,12 @@ way is in [benchmark_method decision 0001](../decisions/benchmark_method/0001_re
 | `quality`        | `null`, or the quality gate: method, the baseline record it is compared with, the delta, the floor and whether it passed                                                                                  | #52, #65     |
 | `artefacts`      | The files the record was derived from, each with kind, path and SHA-256                                                                                                                                   | #61          |
 
+Heavy model files follow
+[benchmark_method decision 0002](../decisions/benchmark_method/0002_heavy_artefacts_fetched_per_run.md): a run fetches
+the pinned pack it measures, one variant at a time, and afterwards keeps it when the disk has room or removes it when
+keeping it would crowd the disk, so a record's `model` section is the lasting statement of what was measured. The
+download, the keep and the cleanup are logged beside the records in the run directory.
+
 ## Cross-field rules
 
 The schema cannot express these, so the validator checks them after the schema passes:
@@ -54,15 +61,21 @@ The schema cannot express these, so the validator checks them after the schema p
 
 ## Changing the schema
 
-A change that adds, removes or renames a field, or tightens a value, is a new schema file (`result_record_v2.json`)
-added beside the old one, with its number in `SCHEMA_FILES`. Records written under version 1 keep validating against
-version 1. A version is retired only in a later change, once nothing still writes it.
+A change that adds, removes or renames a field, or tightens or loosens a value, is a new schema file
+(`result_record_v<N>.json`) added beside the old one, with its number in `SCHEMA_FILES`. Records written under an older
+version keep validating against that version. A version is retired only in a later change, once nothing still writes it.
+
+| Version | Change                                                                                                                                                                                                                                                 | Why                                                                                                                  |
+| :------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| 1       | First version                                                                                                                                                                                                                                          | #61                                                                                                                  |
+| 2       | `null` allowed for `engine.revision`, `model.base_repo`, `model.base_revision`, the three `model.payload` flags and `workload.input_tokens` (no token target when the prompt comes from a corpus). Everything else, including every rule, as version 1 | The [Ollama pilot](../findings/pilot_result_record.md) could not fill them honestly: the engine does not report them |
 
 ## Not settled here
 
 - **Scorecard traceability.** A test that fails when a scorecard number has no record belongs with the scorecard
   generator (#62).
-- **Pilot records.** Records from a real run arrive with the first adapter and driver; until then the tests use a
-  hand-built record as a test fixture, not as a measurement.
+- **One record per request or per run.** The [pilot](../findings/pilot_result_record.md) writes one record per request,
+  which makes every distribution a single sample. Where repetitions are aggregated is for the statistical protocol (#56)
+  and the scorecard (#62).
 - **Field values.** Each section's owner issue may tighten its values, for example an enum of formats or the metric
   names, through a new schema version.
