@@ -485,10 +485,10 @@ def item_changes(declaration, live):
             changes.append(Change(f"issue #{issue['number']}", detail, write))
         elif not (item.get("status") or {}).get("name"):
 
-            def write(api, item=item):
+            def fill_status(api, item=item):
                 set_default_status(api, live, policy, item["id"])
 
-            changes.append(Change(f"issue #{issue['number']}", f"{status} empty -> {shown(default)}", write))
+            changes.append(Change(f"issue #{issue['number']}", f"{status} empty -> {shown(default)}", fill_status))
     return changes
 
 
