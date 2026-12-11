@@ -39,11 +39,22 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      - name: Check uv.lock is up to date
+        run: |
+          uv lock --check
+          git diff --exit-code uv.lock
+
       - name: Lint with Ruff
         run: uv run ruff check .
 
       - name: Check formatting with Ruff
         run: uv run ruff format --check .
+
+      - name: Type check with ty
+        run: uv run ty check
+
+      - name: Type check with pyright
+        run: uv run pyright
 
       - name: Set up Node.js
         uses: actions/setup-node@v7

@@ -9,6 +9,7 @@ HERE = Path(__file__).resolve().parent
 FIXTURES = HERE / "fixtures"
 SCRIPT = HERE.parent / "residual.py"
 SPEC = importlib.util.spec_from_file_location("residual", SCRIPT)
+assert SPEC and SPEC.loader
 residual = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(residual)
 REPOSITORY = "Holon-Agentic-Coder/local-llm-eval"
