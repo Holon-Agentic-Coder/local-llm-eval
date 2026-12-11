@@ -4,9 +4,10 @@ from pathlib import Path
 
 import pytest
 
+from local_llm_eval.pilot.model_lifecycle import acquire, lifecycle_log, registry_model_bytes
 from local_llm_eval.pilot.ollama_client import Generation, OllamaError
 from local_llm_eval.pilot.records import Context
-from local_llm_eval.pilot.run import pilot_model, read_host, swap_used_mb
+from local_llm_eval.pilot.run import pilot_model, read_host, run_model, swap_used_mb
 from local_llm_eval.result_record import validate_record
 
 FIXTURES = Path(__file__).parent / "fixtures" / "ollama"
@@ -30,13 +31,22 @@ def run(argv):
 
 
 class FakeOllama:
-    def __init__(self, failure=None):
+    def __init__(self, failure=None, present=True):
         self.failure = failure
+        self.present = present
         self.loaded = False
         self.calls = []
 
     def tags(self):
-        return [fixture("tag.json")]
+        return [fixture("tag.json")] if self.present else []
+
+    def pull(self, model):
+        self.calls.append("pull")
+        self.present = True
+
+    def delete(self, model):
+        self.calls.append("delete")
+        self.present = False
 
     def show(self, model):
         return fixture("show_subset.json")
@@ -69,6 +79,7 @@ def arguments(tmp_path, model=MODEL, rounds=2):
         instruction="Summarise.",
         corpus_slice="pilot/readme_summary",
         run_directory=tmp_path / "run",
+        out=tmp_path / "out",
     )
 
 
@@ -121,6 +132,116 @@ def test_a_load_failure_stops_the_model_after_one_failed_record(tmp_path):
     assert Path(records[0]["artefacts"][0]["path"]).read_text() == "HTTP 500: load failed\n"
 
 
-def test_a_model_that_is_not_pulled_stops_the_pilot(tmp_path):
-    with pytest.raises(SystemExit, match="is not pulled"):
-        list(pilot_model(FakeOllama(), arguments(tmp_path, model="absent:latest"), context, run))
+def log_lines(tmp_path):
+    path = tmp_path / "run" / "model_lifecycle.jsonl"
+    return [json.loads(line) for line in path.read_text().splitlines()] if path.is_file() else []
+
+
+def recorded_fetch(url):
+    return {"layers": [{"size": 37 * 10**9}]}
+
+
+def collect(tmp_path, ollama, free=400 * 10**9, model=MODEL):
+    events = []
+
+    def log(event, **fields):
+        events.append({"event": event, **fields})
+
+    records = run_model(
+        ollama, arguments(tmp_path, model=model), context, run, log, free_bytes=lambda: free, fetch=recorded_fetch
+    )
+    return records, events
+
+
+def test_a_missing_model_is_pulled_and_kept_when_the_disk_has_room(tmp_path):
+    ollama = FakeOllama(present=False)
+    records, events = collect(tmp_path, ollama)
+    assert records and all(validate_record(record) == [] for record in records)
+    assert "pull" in ollama.calls and "delete" not in ollama.calls
+    assert [event["event"] for event in events] == [
+        "download_started",
+        "download_finished",
+        "retained",
+    ]
+    assert events[1]["digest"] == fixture("tag.json")["digest"]
+
+
+def run_after_download_tightens_disk(tmp_path, ollama):
+    state = {"free": 100 * 10**9}
+    events = []
+
+    def log(event, **fields):
+        events.append({"event": event, **fields})
+
+    original_pull = ollama.pull
+
+    def pull(model):
+        original_pull(model)
+        state["free"] = 2 * 10**9
+
+    ollama.pull = pull
+    records = run_model(
+        ollama, arguments(tmp_path), context, run, log, free_bytes=lambda: state["free"], fetch=recorded_fetch
+    )
+    return records, events
+
+
+def test_a_fetched_model_is_removed_when_the_disk_cannot_spare_it(tmp_path):
+    ollama = FakeOllama(present=False)
+    records, events = run_after_download_tightens_disk(tmp_path, ollama)
+    assert records and "delete" in ollama.calls
+    assert [event["event"] for event in events] == [
+        "download_started",
+        "download_finished",
+        "cleanup_finished",
+    ]
+
+
+def test_a_model_the_user_already_has_is_never_pulled_or_deleted(tmp_path):
+    ollama = FakeOllama()
+    _, events = collect(tmp_path, ollama)
+    assert "pull" not in ollama.calls and "delete" not in ollama.calls
+    assert [event["event"] for event in events] == ["kept"]
+
+
+def test_cleanup_runs_even_when_the_model_fails_to_load(tmp_path):
+    ollama = FakeOllama(failure="HTTP 500: load failed", present=False)
+    records, events = run_after_download_tightens_disk(tmp_path, ollama)
+    assert records[0]["outcome"]["status"] == "failed"
+    assert "delete" in ollama.calls
+    assert events[-1]["event"] == "cleanup_finished"
+
+
+def test_a_download_is_refused_when_free_space_cannot_cover_it(tmp_path):
+    ollama = FakeOllama(present=False)
+
+    def fetch(url):
+        return {"layers": [{"size": 390 * 10**9}]}
+
+    with pytest.raises(SystemExit, match="refusing to download"):
+        acquire(ollama, MODEL, lambda event, **fields: None, lambda: 10**9, fetch)
+    assert "pull" not in ollama.calls
+
+
+def test_the_lifecycle_log_appends_one_json_line_per_event(tmp_path):
+    log = lifecycle_log(tmp_path / "run" / "model_lifecycle.jsonl")
+    log("download_started", model=MODEL, size_bytes=37)
+    log("cleanup_finished", model=MODEL)
+    rows = log_lines(tmp_path)
+    assert [row["event"] for row in rows] == ["download_started", "cleanup_finished"]
+    assert all(row["created_at"].endswith("Z") and row["model"] == MODEL for row in rows)
+
+
+def test_the_registry_probe_sums_the_manifest_layers():
+    def fetch(url):
+        return {"layers": [{"size": 5}, {"size": 3}]}
+
+    assert registry_model_bytes("qwen4:35b-a3b", fetch) == 8
+
+
+def test_a_registry_probe_failure_refuses_the_download():
+    def fetch(url):
+        raise OllamaError("HTTP 404: manifest unknown")
+
+    with pytest.raises(SystemExit, match="refusing to download an unverified size"):
+        acquire(FakeOllama(present=False), MODEL, lambda event, **fields: None, lambda: 10**12, fetch)

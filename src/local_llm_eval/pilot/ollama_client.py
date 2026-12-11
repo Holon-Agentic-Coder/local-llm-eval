@@ -56,6 +56,30 @@ class OllamaClient:
                 raise OllamaError(f"{model} still loaded {settle_s}s after keep_alive 0")
             time.sleep(0.5)
 
+    def pull(self, model: str) -> None:
+        body = {"model": model, "stream": True}
+        try:
+            with urllib.request.urlopen(self.request("/api/pull", body), timeout=self.timeout_s) as response:
+                for line in response:
+                    chunk = json.loads(line)
+                    if "error" in chunk:
+                        raise OllamaError(chunk["error"])
+        except urllib.error.HTTPError as error:
+            raise OllamaError(error_message(error)) from error
+
+    def delete(self, model: str) -> None:
+        request = urllib.request.Request(
+            self.base_url + "/api/delete",
+            data=json.dumps({"model": model}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="DELETE",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout_s) as response:
+                response.read()
+        except urllib.error.HTTPError as error:
+            raise OllamaError(error_message(error)) from error
+
     def generate(self, model: str, prompt: str, options: Json) -> Generation:
         body = {"model": model, "prompt": prompt, "stream": True, "think": False, "options": options}
         started = time.monotonic()
