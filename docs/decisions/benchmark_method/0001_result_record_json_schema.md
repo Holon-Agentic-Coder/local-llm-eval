@@ -44,8 +44,9 @@ breaking for old validators, and one file cannot validate both old and new recor
 
 ## Consequences
 
-The project gains its first runtime dependency (`jsonschema`, with `referencing`, `rpds-py` and
-`jsonschema-specifications`) and becomes an installed package. Every field added later, by #12, #49, #57 or #59 for
+The project gains its first runtime dependency (`jsonschema==4.26.0`, pinned as
+[conventions decision 0003](../conventions/0003_pin_every_direct_dependency.md) requires, with `referencing`, `rpds-py`
+and `jsonschema-specifications`) and becomes an installed package. Every field added later, by #12, #49, #57 or #59 for
 example, is a new schema version. Hand-written records must be finished with `with_record_id` before they validate.
 
 ## Triggers to revisit
