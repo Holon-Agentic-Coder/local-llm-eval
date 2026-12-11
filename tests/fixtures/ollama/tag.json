@@ -1,0 +1,22 @@
+{
+  "name": "qwen3.5:35b-a3b-coding-nvfp4",
+  "model": "qwen3.5:35b-a3b-coding-nvfp4",
+  "modified_at": "2026-05-22T21:22:54.231044732+10:00",
+  "size": 21909194238,
+  "digest": "6e73b30f8f1cfa06b979c842ba222ae21dad1e55e7c6748a7d8acad46fb340c4",
+  "details": {
+    "parent_model": "",
+    "format": "safetensors",
+    "family": "",
+    "families": null,
+    "parameter_size": "",
+    "quantization_level": "nvfp4",
+    "runner": "mlx"
+  },
+  "capabilities": [
+    "completion",
+    "vision",
+    "thinking",
+    "tools"
+  ]
+}
