@@ -36,9 +36,10 @@ passing three minutes is a regression to investigate, and the trigger to adopt t
 
 ## Required checks
 
-`hygiene` and `test (macos)` are the checks for the `main` ruleset to require. Because the plan gate refuses ruleset
-updates, they are added through the API and then mirrored in `terraform/ruleset.tf`. `issue-labels` runs on issues,
-never on a pull request commit, so it cannot be a required status check: requiring it would block every merge.
+The `main` ruleset requires `hygiene` and `test (macos)`, both from GitHub Actions (integration id 15368). Because the
+plan gate refuses ruleset updates, they were added through the API and are mirrored in `terraform/ruleset.tf`.
+`issue-labels` runs on issues, never on a pull request commit, so it cannot be a required status check: requiring it
+would block every merge.
 
 ## Deferred
 

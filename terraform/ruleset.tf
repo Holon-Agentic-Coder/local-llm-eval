@@ -70,5 +70,20 @@ resource "github_repository_ruleset" "main" {
       review_on_push             = false
       review_draft_pull_requests = false
     }
+
+    required_status_checks {
+      strict_required_status_checks_policy = false
+      do_not_enforce_on_create             = false
+
+      required_check {
+        context        = "hygiene"
+        integration_id = 15368
+      }
+
+      required_check {
+        context        = "test (macos)"
+        integration_id = 15368
+      }
+    }
   }
 }
