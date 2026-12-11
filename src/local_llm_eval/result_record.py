@@ -6,6 +6,7 @@ from importlib.resources import files
 from typing import Any
 
 from jsonschema import Draft202012Validator
+from jsonschema.protocols import Validator
 
 Record = dict[str, Any]
 
@@ -20,7 +21,7 @@ def load_schema(version: int) -> dict[str, Any]:
 
 
 @cache
-def schema_validator(version: int) -> Draft202012Validator:
+def schema_validator(version: int) -> Validator:
     return Draft202012Validator(load_schema(version))
 
 
