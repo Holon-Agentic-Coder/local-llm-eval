@@ -59,7 +59,7 @@ wheels = [
 [[package]]
 name = "local-llm-eval"
 version = "0.0.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "jsonschema" },
 ]

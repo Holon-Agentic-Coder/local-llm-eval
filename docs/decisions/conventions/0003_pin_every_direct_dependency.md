@@ -5,16 +5,15 @@ Decided by: Thomas Han, maintainer, in #61. Status: accepted, 2026-12-11.
 ## Context
 
 The first runtime dependency, `jsonschema`, arrived in #68 as `jsonschema>=4.26.0`, while the dev group already pinned
-exact versions (`pytest==9.2.0`, `ruff==0.17.6`) and the build backend was unpinned (`hatchling`). `uv.lock` fixes the
-resolved versions for `uv sync --locked`, but `pyproject.toml` still allowed any newer release wherever the lock is not
-used: a fresh `uv lock`, a `uv build`, or an install from the source tree.
+exact versions (`pytest==9.2.0`, `ruff==0.17.6`). `uv.lock` fixes the resolved versions for `uv sync --locked`, but
+`pyproject.toml` still allowed any newer release wherever the lock is not used: a fresh `uv lock` or an install from the
+source tree.
 
 ## Decision
 
 **Every direct dependency in `pyproject.toml` is pinned with `==` to one exact version** (maintainer, 2026-12-11). That
 covers `[project] dependencies`, every `[dependency-groups]` group and `[build-system] requires`. Transitive
-dependencies stay pinned by the committed `uv.lock`. Applied in the same change: `jsonschema==4.26.0` and
-`hatchling==1.33.0`.
+dependencies stay pinned by the committed `uv.lock`. Applied in the same change: `jsonschema==4.26.0`.
 
 A version moves only through a pull request that changes the pin, which Dependabot's weekly grouped version updates open
 ([project_config decision 0005](../project_config/0005_dependabot_version_updates.md)).

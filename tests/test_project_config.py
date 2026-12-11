@@ -24,7 +24,7 @@ def direct_dependencies():
     yield from PYPROJECT["project"]["dependencies"]
     for group in PYPROJECT.get("dependency-groups", {}).values():
         yield from group
-    yield from PYPROJECT["build-system"]["requires"]
+    yield from PYPROJECT.get("build-system", {}).get("requires", [])
 
 
 def test_every_direct_dependency_is_pinned_exactly():

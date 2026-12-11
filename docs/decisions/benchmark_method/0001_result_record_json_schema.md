@@ -21,8 +21,10 @@ no engine adapter or driver exists, so the schema has to be right before data ar
   in ways a schema states poorly.
 - **Versioned by whole files.** Any change to a field is a new schema file beside the old one; old records keep
   validating against their own version.
-- **`src/` layout with hatchling**, as #7 proposes, started here with only the package and the record module. #7 still
-  owns the CLI, the spec models and the rest of the layout.
+- **`src/` layout without a build backend**, as #7 proposes for the layout, started here with only the package and the
+  record module. Tests reach it through pytest's `pythonpath`, since nothing is built or installed yet
+  ([conventions decision 0004](../conventions/0004_add_only_what_is_needed_now.md)). #7 still owns the CLI, the spec
+  models and the rest of the layout.
 
 The working rules are in [docs/method/result_record.md](../../method/result_record.md); this record keeps the reasons.
 
@@ -46,8 +48,8 @@ breaking for old validators, and one file cannot validate both old and new recor
 
 The project gains its first runtime dependency (`jsonschema==4.26.0`, pinned as
 [conventions decision 0003](../conventions/0003_pin_every_direct_dependency.md) requires, with `referencing`, `rpds-py`
-and `jsonschema-specifications`) and becomes an installed package. Every field added later, by #12, #49, #57 or #59 for
-example, is a new schema version. Hand-written records must be finished with `with_record_id` before they validate.
+and `jsonschema-specifications`). Every field added later, by #12, #49, #57 or #59 for example, is a new schema version.
+Hand-written records must be finished with `with_record_id` before they validate.
 
 ## Triggers to revisit
 

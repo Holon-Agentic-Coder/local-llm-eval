@@ -8,13 +8,6 @@ dependencies = [
     "jsonschema==4.26.0",
 ]
 
-[build-system]
-requires = ["hatchling==1.33.0"]
-build-backend = "hatchling.build"
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/local_llm_eval"]
-
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
@@ -30,6 +23,7 @@ select = ["E", "W", "F", "I", "UP", "B", "C4", "SIM", "RUF", "PGH004"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "terraform/tests", "board/tests"]
+pythonpath = ["src"]
 addopts = ["--strict-markers", "-m", "not integration_test"]
 markers = [
     "integration_test: needs a real inference server or Apple Silicon hardware; excluded from hosted CI",
