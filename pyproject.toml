@@ -17,8 +17,10 @@ packages = ["src/local_llm_eval"]
 
 [dependency-groups]
 dev = [
+    "pyright==1.1.414",
     "pytest==9.2.0",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
+    "ty==1.4.0",
 ]
 
 [tool.ruff]
