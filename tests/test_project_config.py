@@ -1,3 +1,4 @@
+import re
 import tomllib
 from pathlib import Path
 
@@ -17,3 +18,19 @@ def test_integration_test_marker_is_registered(pytestconfig):
 
 def test_hosted_runs_exclude_integration_tests_by_default():
     assert "not integration_test" in PYPROJECT["tool"]["pytest"]["ini_options"]["addopts"]
+
+
+def direct_dependencies():
+    yield from PYPROJECT["project"]["dependencies"]
+    for group in PYPROJECT.get("dependency-groups", {}).values():
+        yield from group
+    yield from PYPROJECT.get("build-system", {}).get("requires", [])
+
+
+def test_every_direct_dependency_is_pinned_exactly():
+    unpinned = [
+        requirement
+        for requirement in direct_dependencies()
+        if re.fullmatch(r"[A-Za-z0-9._-]+(\[[A-Za-z0-9,._-]+\])?==[0-9][A-Za-z0-9.+!-]*", requirement) is None
+    ]
+    assert unpinned == []

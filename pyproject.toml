@@ -4,7 +4,9 @@ version = "0.0.0"
 description = "Evaluates the performance of local LLMs as served by different inference engines"
 readme = "README.md"
 requires-python = "==3.13.*"
-dependencies = []
+dependencies = [
+    "jsonschema==4.26.0",
+]
 
 [dependency-groups]
 dev = [
@@ -21,6 +23,7 @@ select = ["E", "W", "F", "I", "UP", "B", "C4", "SIM", "RUF", "PGH004"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "terraform/tests", "board/tests"]
+pythonpath = ["src"]
 addopts = ["--strict-markers", "-m", "not integration_test"]
 markers = [
     "integration_test: needs a real inference server or Apple Silicon hardware; excluded from hosted CI",
