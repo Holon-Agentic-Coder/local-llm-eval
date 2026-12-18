@@ -36,9 +36,10 @@ both repositories. Every workflow file is kebab-case, as
 ## Wall-time ceiling
 
 The whole pipeline on a pull request stays **under three minutes** of wall time, `hygiene` and `test (macos)` running in
-parallel. Time spent queued for a hosted macOS runner is not counted, since it is outside the pipeline's control. A leg
-passing three minutes is a regression to investigate, and the trigger to adopt test sharding below.
-`timeout-minutes: 10` is only the backstop against a hung job, not the budget.
+parallel. Time spent queued for a hosted macOS runner is not counted, since it is outside the pipeline's control.
+`scripts/check_ci_runtime_budget.py` checks this absolute 180-second ceiling per job as a `::warning::` (distinct from
+the deferred 5-run median `ci_timing_gate.py` below). `timeout-minutes: 10` is only the backstop against a hung job, not
+the budget.
 
 ## Required checks
 
