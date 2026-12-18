@@ -1,0 +1,4 @@
+tests/fixtures/
+board/tests/fixtures/
+terraform/tests/fixtures/
+.venv/
