@@ -87,7 +87,8 @@ def hardware_section(swap_delta_mb: float, loaded: Json | None) -> Json:
     return readings
 
 
-def build_record(
+# why: explicit positional inputs avoid coupling the record builder to runner state.
+def build_record(  # noqa: PLR0913
     cell: Cell,
     context: Context,
     model: Json,

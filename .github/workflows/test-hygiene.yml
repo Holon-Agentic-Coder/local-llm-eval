@@ -61,5 +61,5 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Check markdown formatting
-        run: npx --yes prettier@3.10.1 --check "**/*.md"
+      - name: Check formatting with Prettier
+        run: npx --yes prettier@3.10.1 --check "**/*.{md,yml,yaml,json}"

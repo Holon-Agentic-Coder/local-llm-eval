@@ -65,7 +65,8 @@ def interference(
     return found
 
 
-def run_sequentially(
+# why: dependency-injected host probes and clock keep sequencer tests hermetic.
+def run_sequentially(  # noqa: PLR0913
     names: list[str],
     run_engine: Callable[[Engine], Outcome],
     engines: tuple[Engine, ...] = ENGINES,

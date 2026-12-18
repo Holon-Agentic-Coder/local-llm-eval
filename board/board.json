@@ -170,14 +170,7 @@
       "name": "Team items",
       "layout": "TABLE_LAYOUT",
       "filter": "",
-      "visible_fields": [
-        "Title",
-        "Status",
-        "Linked pull requests",
-        "Sub-issues progress",
-        "Size",
-        "Estimate"
-      ],
+      "visible_fields": ["Title", "Status", "Linked pull requests", "Sub-issues progress", "Size", "Estimate"],
       "group_by": ["Status"],
       "vertical_group_by": [],
       "sort_by": []
@@ -195,13 +188,7 @@
       "name": "My items",
       "layout": "TABLE_LAYOUT",
       "filter": "assignee:@me",
-      "visible_fields": [
-        "Title",
-        "Linked pull requests",
-        "Sub-issues progress",
-        "Size",
-        "Estimate"
-      ],
+      "visible_fields": ["Title", "Linked pull requests", "Sub-issues progress", "Size", "Estimate"],
       "group_by": [],
       "vertical_group_by": [],
       "sort_by": []

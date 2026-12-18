@@ -54,7 +54,10 @@ def repository_denials(address, actions, before, after):
     return denials
 
 
-def label_set_denials(address, actions, before, after, live_labels, allowed):
+def label_set_denials(address, details, live_labels, allowed):
+    actions = details.get("actions", [])
+    before = details.get("before") or {}
+    after = details.get("after") or {}
     if "delete" in actions:
         return [f"{address}: deleting the label set detaches labels from open issues"]
     if not LABEL_SET_WRITES & set(actions):
@@ -82,7 +85,7 @@ def denials_for(change, live_labels, allowed):
     if kind == "github_repository_ruleset" and RULESET_REWRITES & set(actions):
         return [f"{address}: the provider cannot declare code_quality, so rewriting the ruleset would delete it"]
     if kind == "github_issue_labels":
-        return label_set_denials(address, actions, before, after, live_labels, allowed)
+        return label_set_denials(address, details, live_labels, allowed)
     return []
 
 

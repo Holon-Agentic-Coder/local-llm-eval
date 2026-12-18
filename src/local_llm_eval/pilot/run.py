@@ -113,7 +113,8 @@ def pilot_model(client: OllamaPort, args: argparse.Namespace, context_for: Calla
     client.unload(args.model_name)
 
 
-def run_model(
+# why: dependency-injected disk/registry probes keep model lifecycle tests hermetic.
+def run_model(  # noqa: PLR0913
     client: OllamaPort,
     args: argparse.Namespace,
     context_for: Callable[[], Context],
