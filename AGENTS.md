@@ -20,7 +20,8 @@ before making changes. Work is tracked in GitHub Issues and
   ([conventions decision 0006](docs/decisions/conventions/0006_self_explaining_code.md)).
 - **Git & commits:** Never run `git add -A`, `git add .`, `git stash`, or `--no-verify`. Never commit attribution
   trailers (`Co-authored-by`, `Co-developed-by`, `Generated-by`, `Assisted-by`, or `🤖 Generated with ...`), enforced by
-  [`scripts/check_commit_trailers.py`](scripts/check_commit_trailers.py). Opt-in local hook:
+  [`scripts/check_commit_trailers.py`](scripts/check_commit_trailers.py). Enable the local `pre-commit` (credentials and
+  scratch files, [`scripts/pre_commit_check.py`](scripts/pre_commit_check.py)) and `commit-msg` hooks with
   `git config core.hooksPath .githooks`.
 - **Decision records:** Follow [`.agents/workflows.md`](.agents/workflows.md). Dates in decision records must come from
   `date -u +%Y-%m-%d` at write time, never typed from memory.

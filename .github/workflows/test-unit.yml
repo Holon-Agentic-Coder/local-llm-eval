@@ -27,6 +27,9 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      - name: Record job start
+        run: echo "JOB_START_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@v7
 
@@ -50,3 +53,9 @@ jobs:
           path: unit-report.xml
           retention-days: 14
           if-no-files-found: ignore
+
+      - name: Check CI runtime ceiling
+        if: always()
+        run:
+          uv run python scripts/check_ci_runtime_budget.py --start-epoch "$JOB_START_EPOCH" --budget-seconds 180
+          --warn-only
