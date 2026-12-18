@@ -40,7 +40,7 @@ jobs:
         run: uv sync --locked
 
       - name: Run unit tests
-        run: uv run pytest -v -l --tb=short -m "not integration_test" --junitxml=unit-report.xml
+        run: uv run task test -- -m "not integration_test" --junitxml=unit-report.xml
 
       - name: Upload unit test report
         if: always()
