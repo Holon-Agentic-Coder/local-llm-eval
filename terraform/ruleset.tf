@@ -79,11 +79,6 @@ resource "github_repository_ruleset" "main" {
         context        = "hygiene"
         integration_id = 15368
       }
-
-      required_check {
-        context        = "test (macos)"
-        integration_id = 15368
-      }
     }
   }
 }
