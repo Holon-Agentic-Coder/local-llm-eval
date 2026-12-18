@@ -63,3 +63,6 @@ jobs:
 
       - name: Check formatting with Prettier
         run: npx --yes prettier@3.10.1 --check "**/*.{md,yml,yaml,json}"
+
+      - name: Check self-explaining code
+        run: uv run python scripts/check_self_explaining_code.py
