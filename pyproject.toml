@@ -8,6 +8,9 @@ dependencies = [
     "jsonschema==4.26.0",
 ]
 
+[project.scripts]
+local-llm-eval = "local_llm_eval.cli:main"
+
 [build-system]
 requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
@@ -20,6 +23,7 @@ dev = [
     "pyright==1.1.414",
     "pytest==9.2.0",
     "ruff==0.17.7",
+    "taskipy==1.14.1",
     "ty==1.4.0",
 ]
 
@@ -39,3 +43,13 @@ addopts = ["--strict-markers", "-m", "not integration_test"]
 markers = [
     "integration_test: needs a real inference server or Apple Silicon hardware; excluded from hosted CI",
 ]
+
+[tool.taskipy.tasks]
+lint = "ruff check . && ruff format --check . && ty check && pyright && python scripts/check_self_explaining_code.py"
+lint-docs = "npx --yes prettier@3.10.1 --check \"**/*.{md,yml,yaml,json}\""
+check = "task lint && task lint-docs"
+format-code = "ruff check --fix . && ruff format ."
+format-docs = "npx --yes prettier@3.10.1 --write \"**/*.{md,yml,yaml,json}\""
+format = "task format-code && task format-docs"
+test = "pytest -v -l --tb=short -m \"not integration_test\""
+clean = "rm -rf .pytest_cache .ruff_cache .ty_cache"

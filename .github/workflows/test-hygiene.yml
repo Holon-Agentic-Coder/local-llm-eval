@@ -44,17 +44,8 @@ jobs:
           uv lock --check
           git diff --exit-code uv.lock
 
-      - name: Lint with Ruff
-        run: uv run ruff check .
-
-      - name: Check formatting with Ruff
-        run: uv run ruff format --check .
-
-      - name: Type check with ty
-        run: uv run ty check
-
-      - name: Type check with pyright
-        run: uv run pyright
+      - name: Lint and type check
+        run: uv run task lint
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -62,7 +53,4 @@ jobs:
           node-version: "24"
 
       - name: Check formatting with Prettier
-        run: npx --yes prettier@3.10.1 --check "**/*.{md,yml,yaml,json}"
-
-      - name: Check self-explaining code
-        run: uv run python scripts/check_self_explaining_code.py
+        run: uv run task lint-docs
