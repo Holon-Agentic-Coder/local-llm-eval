@@ -214,57 +214,68 @@ def _parse_numeric_cell(cell: str) -> float | None:
         return None
 
 
+METRIC_COLUMNS = (
+    (6, "ttft_s", 3),
+    (7, "prefill_tokens_per_s", 1),
+    (8, "decode_tokens_per_s", 1),
+)
+
+
+def _verify_row_metrics(columns: list[str], short_id: str, record: Record) -> list[str]:
+    problems: list[str] = []
+    for col_idx, metric_name, decimals in METRIC_COLUMNS:
+        rendered = _parse_numeric_cell(columns[col_idx])
+        if rendered is None:
+            continue
+        metric = record["metrics"].get(metric_name)
+        if metric is None:
+            problems.append(f"record {short_id} has no {metric_name} for rendered value {rendered}")
+            continue
+        expected = round(float(metric["p50"]), decimals)
+        if round(rendered, decimals) != expected:
+            problems.append(
+                f"record {short_id} {metric_name}: rendered {rendered} does not match record p50 {expected}"
+            )
+    return problems
+
+
+def _verify_table_line(
+    line: str, by_short_id: dict[str, Record], defined_anchors: set[str], problems: list[str]
+) -> None:
+    columns = [col.strip() for col in line.strip().strip("|").split("|")]
+    if not columns or columns[0] in {"Engine", "Anchor"} or set(columns[0]) <= {":", "-", " "}:
+        return
+    anchor_match = RECORD_ANCHOR_RE.match(columns[0])
+    if anchor_match:
+        short_id, full_id = anchor_match.groups()
+        record = by_short_id.get(short_id)
+        if record is None or record["record_id"] != full_id:
+            problems.append(f"unknown record anchor {full_id}")
+        else:
+            defined_anchors.add(short_id)
+        return
+    if len(columns) != 11:
+        return
+    link_match = RECORD_LINK_RE.search(columns[10])
+    if not link_match:
+        problems.append(f"row missing record link: {line}")
+        return
+    short_id = link_match.group(1)
+    record = by_short_id.get(short_id)
+    if record is None:
+        problems.append(f"row references unknown record {short_id}")
+        return
+    problems.extend(_verify_row_metrics(columns, short_id, record))
+
+
 def verify_scorecard_traceability(markdown: str, records: Sequence[Record]) -> list[str]:
     by_short_id = {record["record_id"][:8]: record for record in records}
     defined_anchors: set[str] = set()
     problems: list[str] = []
 
     for line in markdown.splitlines():
-        if not line.startswith("|"):
-            continue
-        columns = [col.strip() for col in line.strip().strip("|").split("|")]
-        if not columns or columns[0] in {"Engine", "Anchor"} or set(columns[0]) <= {":", "-", " "}:
-            continue
-        anchor_match = RECORD_ANCHOR_RE.match(columns[0])
-        if anchor_match:
-            short_id, full_id = anchor_match.groups()
-            record = by_short_id.get(short_id)
-            if record is None or record["record_id"] != full_id:
-                problems.append(f"unknown record anchor {full_id}")
-            else:
-                defined_anchors.add(short_id)
-            continue
-
-        if len(columns) != 11:
-            continue
-        link_match = RECORD_LINK_RE.search(columns[10])
-        if not link_match:
-            problems.append(f"row missing record link: {line}")
-            continue
-        short_id = link_match.group(1)
-        record = by_short_id.get(short_id)
-        if record is None:
-            problems.append(f"row references unknown record {short_id}")
-            continue
-
-        metric_columns = (
-            (6, "ttft_s", 3),
-            (7, "prefill_tokens_per_s", 1),
-            (8, "decode_tokens_per_s", 1),
-        )
-        for col_idx, metric_name, decimals in metric_columns:
-            rendered = _parse_numeric_cell(columns[col_idx])
-            if rendered is None:
-                continue
-            metric = record["metrics"].get(metric_name)
-            if metric is None:
-                problems.append(f"record {short_id} has no {metric_name} for rendered value {rendered}")
-                continue
-            expected = round(float(metric["p50"]), decimals)
-            if round(rendered, decimals) != expected:
-                problems.append(
-                    f"record {short_id} {metric_name}: rendered {rendered} does not match record p50 {expected}"
-                )
+        if line.startswith("|"):
+            _verify_table_line(line, by_short_id, defined_anchors, problems)
 
     for link_match in RECORD_LINK_RE.finditer(markdown):
         short_id = link_match.group(1)
